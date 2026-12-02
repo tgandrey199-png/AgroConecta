@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AgroVerde | Módulo</title>
+        <link rel="stylesheet" href="/src/css/modulo.css">
+    </head>
+    
+    <body>
+        <div class="app-shell">
+            <aside class="sidebar">
+                <a class="marca" href="home.html">
+                    <span class="marca-icono">🌱</span> AgroVerde</a>
+                    <div class="side-caption">MENÚ</div>
+                    <a class="side-link" href="home.html">⌂ <span>Dashboard</span></a>
+                    <a class="side-link" href="usuarios.html">♙ <span>Usuarios</span></a>
+                    <div class="side-caption">MÓDULOS</div>
+                    <nav id="menuModulos" class="module-menu"></nav>
+                    <button id="salir" class="side-link logout">↪ <span>Cerrar sesión</span></button>
+            </aside>
+            
+            <main class="main-content">
+                <header class="page-header">
+                    <div><a class="back-link" href="home.html">← Volver al panel</a>
+                        <span class="eyebrow">MÓDULO DE DATOS</span>
+                        <h1 id="tituloModulo">Registros</h1>
+                        <p class="muted" id="subtituloModulo">Consulta y administra registros.</p>
+                    </div>
+                    <a id="agregarRegistro" class="btn btn-primary" href="#">＋ Agregar registro</a>
+                </header>
+                
+                <section class="panel">
+                    <div class="panel-head"><div>
+                        <h2>Registros</h2>
+                        <p class="muted">Los campos corresponden a tu modelo de base de datos.</p>
+                    </div>
+                    <input id="busqueda" class="search" type="search" placeholder="Buscar en los registros..."></div>
+                    <div id="contenidoModulo" class="table-wrap"></div>
+                </section>
+            </main>
+        </div>
+        <script type="module" src="/src/js/modulo.js"></script>
+    </body>
+</html>

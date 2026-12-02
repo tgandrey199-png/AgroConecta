@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AgroVerde | Iniciar sesión</title>
+        <link rel="stylesheet" href="/src/css/login.css">
+    </head>
+    
+    <body>
+        <main class="login-layout">
+            <a class="marca" href="index.html">
+                <span class="marca-icono">🌱</span> AgroVerde</a>
+                <section class="login-card">
+                    <div class="login-icon">♧</div>
+                    <span class="eyebrow">BIENVENIDO DE NUEVO</span>
+                    <h1>Iniciar sesión</h1>
+                    <p class="muted">Ingresa tus datos para acceder al sistema.</p>
+                    <form id="loginForm">
+                        <label for="correo">Correo electrónico</label>
+                        <input id="correo" name="correo" type="email" placeholder="nombre@correo.com" required>
+                        <label for="contrasena">Contraseña</label>
+                        <input id="contrasena" name="contrasena" type="password" placeholder="Escribe tu contraseña" required minlength="4">
+                        <button class="btn btn-primary full" type="submit">Entrar al sistema →</button>
+                        <p id="mensaje" class="form-msg" aria-live="polite"></p>
+                    </form>
+                    <a class="back-link" href="index.html">← Volver al inicio</a>
+                </section>
+
+                <p class="login-foot">AgroVerde · Gestión agrícola inteligente</p>
+            </main>
+            <script type="module" src="/src/js/login.js"></script>
+        </body>
+</html>

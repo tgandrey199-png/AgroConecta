@@ -1,0 +1,35 @@
+@import './global.css';
+.simple-page{max-width:900px;
+    margin:45px auto;
+    padding:0 22px
+}
+
+.simple-page>.marca{margin-bottom:28px}
+
+.form-panel h1{margin-bottom:8px}
+
+.form-panel>.muted{margin-bottom:25px}
+
+.form-grid{display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:17px
+}
+
+.field label{display:block;
+    font-size:12px;font-weight:700;
+    color:var(--brown);
+    margin-bottom:7px
+}
+
+.field input,
+
+.field select,
+
+.field textarea{width:100%}
+
+.form-actions{display:flex;
+    gap:10px;
+    margin-top:25px
+}
+
+.form-actions .btn{min-width:145px}
