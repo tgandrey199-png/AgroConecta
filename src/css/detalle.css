@@ -1,0 +1,28 @@
+@import './global.css';
+.simple-page{max-width:900px;
+    margin:45px
+     auto;padding:0 22px
+    }
+
+.simple-page>.marca{margin-bottom:28px}
+
+.detail-panel h1{margin-bottom:25px}
+
+.detail-grid{display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:0 20px
+}
+
+.detail-item{padding:15px 4px;
+    border-bottom:1px solid var(--line)
+}
+
+.detail-item small{display:block;
+    color:var(--muted);
+    font-size:11px;
+    margin-bottom:6px
+}
+
+.detail-item b{font-size:14px;
+    overflow-wrap:anywhere
+}

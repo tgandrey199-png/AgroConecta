@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AgroVerde | Panel principal</title>
+        <link rel="stylesheet" href="/src/css/home.css">
+    </head>
+
+    <body>
+        <div class="app-shell">
+            <aside class="sidebar">
+                <a class="marca" href="home.html">
+                    <span class="marca-icono">🌱</span> AgroVerde</a>
+                    <div class="side-caption">MENÚ PRINCIPAL</div>
+                    <a class="side-link active" href="home.html">⌂ <span>Dashboard</span></a>
+                    <a class="side-link" href="usuarios.html">♙ <span>Usuarios</span></a>
+                    <div class="side-caption">MÓDULOS DEL SISTEMA</div>
+                    <nav id="menuModulos" class="module-menu"></nav>
+                    <button id="salir" class="side-link logout">↪ <span>Cerrar sesión</span>
+                    </button>
+            </aside>
+            
+            <main class="main-content">
+                <header class="page-header">
+                    <div><span class="eyebrow">PANEL DE CONTROL</span>
+                        <h1>¡Bienvenido a AgroVerde!</h1>
+                        <p class="muted">Administra la información de tu sistema agrícola.</p>
+                    </div>
+                    <div class="user-pill"><span class="avatar">A</span>
+                        <span><b>Administrador</b>
+                            <small>Panel de gestión</small>
+                        </span>
+                    </div>
+                </header>
+                
+                <section class="welcome-banner">
+                    <div><span class="eyebrow light">SISTEMA DE GESTIÓN AGRÍCOLA</span>
+                        <h2>Todo tu campo, en un solo lugar.</h2>
+                        <p>Consulta y administra los datos de agricultores, cultivos, inventario y ventas.</p>
+                    </div>
+                    <div class="banner-leaf">🌿</div>
+                </section>
+                
+                <section class="section-heading"><div>
+                    <h2>Accesos rápidos</h2>
+                    <p class="muted">Selecciona una sección para comenzar.</p>
+                </div>
+                </section>
+                <div class="quick-grid">
+                    <a class="quick-card" href="usuarios.html">
+                        <span class="quick-icon">♙</span>
+                        <b>Usuarios</b>
+                        <small>Administrar cuentas y accesos</small>
+                        <span class="card-arrow">→</span>
+                    </a>
+                    
+                    <a class="quick-card" href="modulo.html?tabla=Agricultores">
+                        <span class="quick-icon">♧</span>
+                        <b>Agricultores</b>
+                        <small>Consultar productores registrados</small>
+                        <span class="card-arrow">→</span>
+                    </a>
+                    
+                    <a class="quick-card" href="modulo.html?tabla=Cultivos">
+                        <span class="quick-icon">🌾</span>
+                        <b>Cultivos</b>
+                        <small>Gestionar ciclos de cultivo</small>
+                        <span class="card-arrow">→</span>
+                    </a>
+                    
+                    <a class="quick-card" href="modulo.html?tabla=Productos">
+                        <span class="quick-icon">▦</span>
+                        <b>Productos</b>
+                        <small>Administrar catálogo de productos</small>
+                        <span class="card-arrow">→</span>
+                    </a>
+                </div>
+                
+                <section class="section-heading">
+                    <div>
+                        <h2>Todos los módulos</h2>
+                        <p class="muted">Cada tabla de tu modelo de datos tiene su propia sección.</p>
+                    </div>
+                </section>
+                <div id="todosModulos" class="module-grid"></div>
+            </main>
+        </div>
+        <script type="module" src="/src/js/home.js"></script>
+    </body>
+</html>

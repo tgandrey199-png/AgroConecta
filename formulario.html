@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        <title>AgroVerde | Formulario</title>
+        <link rel="stylesheet" href="/src/css/formulario.css">
+    </head><body><main class="simple-page">
+        <a class="marca" href="home.html">
+            <span class="marca-icono">🌱</span> AgroVerde</a>
+            <section class="panel form-panel">
+                <a id="volver" class="back-link" href="home.html">← Volver</a>
+                <span class="eyebrow">GESTIÓN DE REGISTROS</span>
+                <h1 id="tituloFormulario">Agregar registro</h1>
+                <p class="muted">Completa los campos solicitados. Los campos son obligatorios cuando corresponda.</p>
+                <form id="registroForm" class="dynamic-form">
+                    <div id="camposFormulario" class="form-grid">
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit">Guardar registro</button>
+                        <a id="cancelar" class="btn btn-secondary" href="home.html">Cancelar</a>
+                    </div>
+                    <p id="mensaje" class="form-msg" aria-live="polite"></p>
+                </form>
+            </section>
+        </main>
+        <script type="module" src="/src/js/formulario.js"></script>
+    </body>
+</html>
