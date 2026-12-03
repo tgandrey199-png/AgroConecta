@@ -1,82 +1,81 @@
 
-import { esquemas } from './esquemas.js';
-
-import {
-    pintarMenu,
-    salir,
-    nombreBonito,
-    escapar
-} from './comun.js';
-
 import {
     protegerPagina,
-    usuarioActual
+    usuarioActual,
+    obtenerRol
 } from './proteccion.js';
 
-// Verificar que exista una sesión
-protegerPagina();
+import {
+    salir
+} from './comun.js';
 
-// Configurar menú y botón de salida
-pintarMenu();
-salir();
+const paneles = {
+    administrador: '/panels/administrador.html',
+    supervisor: '/panels/supervisor.html',
+    agricultor: '/panels/agricultor.html',
+    cliente: '/panels/cliente.html'
+};
 
-// Obtener elementos HTML
-const contenedor = document.querySelector('#todosModulos');
-const bienvenida = document.querySelector('#bienvenida');
-
-// Mostrar información del usuario
-const usuario = usuarioActual();
-
-if (bienvenida) {
-
-    const nombreUsuario = usuario
-        ? usuario.Nombre_usuario ||
-          usuario.nombre ||
-          usuario.correo ||
-          'usuario'
-        : null;
-
-    bienvenida.textContent = nombreUsuario
-        ? `Bienvenido, ${nombreUsuario}`
-        : 'Bienvenido a AgroVerde';
+function normalizarRol(rol) {
+    return String(rol || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]+/g, '');
 }
 
-// Mostrar módulos disponibles
-function mostrarModulos() {
+function iniciarHome() {
 
-    if (!contenedor) {
-        console.error('No se encontró el contenedor de módulos.');
+    if (!protegerPagina()) return;
+
+    // Configurar cierre de sesión
+    salir();
+
+    const usuario = usuarioActual();
+    const rol = obtenerRol();
+
+    const bienvenida = document.querySelector('#bienvenida');
+    const rolUsuario = document.querySelector('#rolUsuario');
+    const avatar = document.querySelector('.avatar');
+    const contenedor = document.querySelector('#todosModulos');
+
+    const nombre =
+        usuario?.Nombre_usuario ||
+        usuario?.nombre_usuario ||
+        usuario?.nombre ||
+        'usuario';
+
+    if (bienvenida) {
+        bienvenida.textContent = `¡Bienvenido, ${nombre}!`;
+    }
+
+    if (rolUsuario) {
+        rolUsuario.textContent = rol || 'Rol no identificado';
+    }
+
+    if (avatar) {
+        avatar.textContent = nombre.charAt(0).toUpperCase();
+    }
+
+    const rolNormalizado = normalizarRol(rol);
+    const destino = paneles[rolNormalizado];
+
+    if (!destino) {
+        if (contenedor) {
+            contenedor.innerHTML = `
+                <div class="empty-state">
+                    No tienes un panel asignado.
+                    Contacta con el administrador.
+                </div>
+            `;
+        }
+
+        console.error('Rol no reconocido:', rol);
         return;
     }
 
-    const modulos = Object.keys(esquemas);
-
-    // Comprobar que existan módulos
-    if (modulos.length === 0) {
-
-        contenedor.innerHTML = `
-            <div class="empty-state">
-                No hay módulos disponibles.
-            </div>
-        `;
-
-        return;
-    }
-
-    // Construir tarjetas de módulos
-    contenedor.innerHTML = modulos.map(tabla => `
-        <a
-            class="module-tile"
-            href="modulo.html?tabla=${encodeURIComponent(tabla)}"
-        >
-            <span>
-                ${escapar(nombreBonito(tabla))}
-            </span>
-
-            <span>→</span>
-        </a>
-    `).join('');
+    window.location.replace(destino);
 }
 
-// Inicializar panel principal
-mostrarModulos();
+iniciarHome();

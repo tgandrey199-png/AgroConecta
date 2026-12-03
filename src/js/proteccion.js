@@ -2,11 +2,14 @@
 import {
     tieneSesion,
     obtenerUsuario,
+    obtenerRolActivo,
+    obtenerIdRolActivo,
     cerrarSesion
 } from './auth.js';
 
 // Verificar que exista una sesión activa
 export function protegerPagina() {
+
     if (!tieneSesion()) {
         window.location.replace('/login.html');
         return false;
@@ -22,19 +25,17 @@ export function usuarioActual() {
 
 // Obtener el rol del usuario
 export function obtenerRol() {
-    const usuario = obtenerUsuario();
-
-    return (
-        usuario?.rol ||
-        usuario?.Rol ||
-        usuario?.Nombre_rol ||
-        usuario?.nombre_rol ||
-        null
-    );
+    return obtenerRolActivo();
 }
 
-// Comprobar permisos según el rol
+// Obtener ID del rol activo
+export function obtenerIdRol() {
+    return obtenerIdRolActivo();
+}
+
+// Comprobar permisos según el nombre del rol
 export function tienePermiso(rolesPermitidos = []) {
+
     if (!Array.isArray(rolesPermitidos)) {
         return false;
     }
@@ -47,17 +48,51 @@ export function tienePermiso(rolesPermitidos = []) {
 
     return rolesPermitidos.some(permitido =>
         typeof permitido === 'string' &&
-        permitido.toLowerCase() === rol.trim().toLowerCase()
+        permitido.trim().toLowerCase() === rol.trim().toLowerCase()
+    );
+}
+
+// Comprobar permisos según el ID del rol
+export function tieneIdRolPermitido(idsPermitidos = []) {
+
+    if (!Array.isArray(idsPermitidos)) {
+        return false;
+    }
+
+    const idRol = obtenerIdRol();
+
+    if (idRol === null || idRol === undefined) {
+        return false;
+    }
+
+    return idsPermitidos.some(
+        id => String(id) === String(idRol)
     );
 }
 
 // Proteger una sección según los roles autorizados
 export function protegerPorRol(rolesPermitidos = []) {
+
     if (!protegerPagina()) {
         return false;
     }
 
     if (!tienePermiso(rolesPermitidos)) {
+        window.location.replace('/home.html');
+        return false;
+    }
+
+    return true;
+}
+
+// Proteger una sección según los ID de rol autorizados
+export function protegerPorIdRol(idsPermitidos = []) {
+
+    if (!protegerPagina()) {
+        return false;
+    }
+
+    if (!tieneIdRolPermitido(idsPermitidos)) {
         window.location.replace('/home.html');
         return false;
     }

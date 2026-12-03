@@ -15,7 +15,6 @@
 
     <div class="app-shell">
 
-        <!-- MENÚ LATERAL -->
         <aside class="sidebar">
 
             <a class="marca" href="home.html">
@@ -28,18 +27,8 @@
             </div>
 
             <a class="side-link active" href="home.html">
-                ⌂ <span>Dashboard</span>
+                ⌂ <span>Inicio</span>
             </a>
-
-            <a class="side-link" href="usuarios.html">
-                ♙ <span>Usuarios</span>
-            </a>
-
-            <div class="side-caption">
-                MÓDULOS DEL SISTEMA
-            </div>
-
-            <nav id="menuModulos" class="module-menu"></nav>
 
             <button id="salir" class="side-link logout" type="button">
                 ↪ <span>Cerrar sesión</span>
@@ -47,15 +36,13 @@
 
         </aside>
 
-        <!-- CONTENIDO PRINCIPAL -->
         <main class="main-content">
 
-            <!-- ENCABEZADO -->
             <header class="page-header">
 
                 <div>
                     <span class="eyebrow">
-                        PANEL DE CONTROL
+                        SISTEMA DE GESTIÓN AGRÍCOLA
                     </span>
 
                     <h1 id="bienvenida">
@@ -63,30 +50,26 @@
                     </h1>
 
                     <p class="muted">
-                        Administra la información de tu sistema agrícola.
+                        Estamos preparando tu espacio de trabajo.
                     </p>
                 </div>
 
                 <div class="user-pill">
-
                     <span class="avatar">A</span>
 
                     <span>
                         <b>Sesión activa</b>
-                        <small>Panel de gestión</small>
+                        <small id="rolUsuario">Verificando cuenta...</small>
                     </span>
-
                 </div>
 
             </header>
 
-            <!-- BANNER DE BIENVENIDA -->
             <section class="welcome-banner">
 
                 <div>
-
                     <span class="eyebrow light">
-                        SISTEMA DE GESTIÓN AGRÍCOLA
+                        AGROVERDE
                     </span>
 
                     <h2>
@@ -94,10 +77,9 @@
                     </h2>
 
                     <p>
-                        Consulta y administra los datos de agricultores,
-                        cultivos, inventario y ventas.
+                        Accede a las herramientas correspondientes
+                        a tu tipo de cuenta.
                     </p>
-
                 </div>
 
                 <div class="banner-leaf">
@@ -106,93 +88,24 @@
 
             </section>
 
-            <!-- ACCESOS RÁPIDOS -->
             <section class="section-heading">
-
                 <div>
-                    <h2>Accesos rápidos</h2>
+                    <h2>Tu espacio de trabajo</h2>
 
                     <p class="muted">
-                        Selecciona una sección para comenzar.
+                        Estamos verificando tus permisos para abrir
+                        el panel correspondiente.
                     </p>
                 </div>
-
             </section>
 
-            <div class="quick-grid">
+            <div id="todosModulos" class="module-grid">
 
-                <a class="quick-card" href="usuarios.html">
-
-                    <span class="quick-icon">♙</span>
-
-                    <b>Usuarios</b>
-
-                    <small>
-                        Administrar cuentas y accesos
-                    </small>
-
-                    <span class="card-arrow">→</span>
-
-                </a>
-
-                <a class="quick-card" href="modulo.html?tabla=Agricultores">
-
-                    <span class="quick-icon">♧</span>
-
-                    <b>Agricultores</b>
-
-                    <small>
-                        Consultar productores registrados
-                    </small>
-
-                    <span class="card-arrow">→</span>
-
-                </a>
-
-                <a class="quick-card" href="modulo.html?tabla=Cultivos">
-
-                    <span class="quick-icon">🌾</span>
-
-                    <b>Cultivos</b>
-
-                    <small>
-                        Gestionar ciclos de cultivo
-                    </small>
-
-                    <span class="card-arrow">→</span>
-
-                </a>
-
-                <a class="quick-card" href="modulo.html?tabla=Productos">
-
-                    <span class="quick-icon">▦</span>
-
-                    <b>Productos</b>
-
-                    <small>
-                        Administrar catálogo de productos
-                    </small>
-
-                    <span class="card-arrow">→</span>
-
-                </a>
+                <div class="empty-state">
+                    Cargando tu panel...
+                </div>
 
             </div>
-
-            <!-- TODOS LOS MÓDULOS -->
-            <section class="section-heading">
-
-                <div>
-                    <h2>Todos los módulos</h2>
-
-                    <p class="muted">
-                        Cada tabla de tu modelo de datos tiene su propia sección.
-                    </p>
-                </div>
-
-            </section>
-
-            <div id="todosModulos" class="module-grid"></div>
 
         </main>
 

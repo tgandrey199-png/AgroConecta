@@ -31,7 +31,7 @@
             <h1>Iniciar sesión</h1>
 
             <p class="muted">
-                Ingresa tus datos para acceder al sistema.
+                Ingresa tus datos y selecciona tu tipo de cuenta.
             </p>
 
             <form id="loginForm">
@@ -62,9 +62,26 @@
                     required
                 >
 
+                <!-- Selector de rol -->
+                <label for="rol">
+                    Tipo de cuenta
+                </label>
+
+                <select
+                    id="rol"
+                    name="rol"
+                    required
+                    disabled
+                >
+                    <option value="">
+                        Cargando roles...
+                    </option>
+                </select>
+
                 <button
                     class="btn btn-primary full"
                     type="submit"
+                    id="btnLogin"
                 >
                     Entrar al sistema →
                 </button>

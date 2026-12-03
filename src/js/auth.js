@@ -2,11 +2,18 @@
 import { api } from './api.js';
 
 // Iniciar sesión
-export async function iniciarSesion(usuario, contrasena) {
+export async function iniciarSesion(usuario, contrasena, idRol) {
+
+    if (!usuario || !contrasena || !idRol) {
+        throw new Error(
+            'Debes proporcionar usuario, contraseña y rol.'
+        );
+    }
 
     const respuesta = await api.post('/api/auth/login', {
         usuario,
-        contrasena
+        contrasena,
+        idRol: Number(idRol)
     });
 
     // Validar respuesta del servidor
@@ -16,18 +23,37 @@ export async function iniciarSesion(usuario, contrasena) {
         );
     }
 
+    if (!respuesta.usuario) {
+        throw new Error(
+            'El backend no devolvió la información del usuario.'
+        );
+    }
+
     // Guardar token de autenticación
     localStorage.setItem('token', respuesta.token);
 
-    // Guardar información del usuario
-    if (respuesta.usuario) {
-        localStorage.setItem(
-            'usuario',
-            JSON.stringify(respuesta.usuario)
-        );
-    } else {
-        localStorage.removeItem('usuario');
-    }
+    // Guardar información del usuario y rol activo
+    localStorage.setItem(
+        'usuario',
+        JSON.stringify(respuesta.usuario)
+    );
+
+    localStorage.setItem(
+        'rolActivo',
+        respuesta.usuario.rol ||
+        respuesta.usuario.Nombre_rol ||
+        respuesta.usuario.nombre_rol ||
+        ''
+    );
+
+    localStorage.setItem(
+        'idRolActivo',
+        String(
+            respuesta.usuario.idRol ??
+            respuesta.usuario.IDRol ??
+            idRol
+        )
+    );
 
     return respuesta;
 }
@@ -37,8 +63,10 @@ export function cerrarSesion() {
 
     localStorage.removeItem('token');
     localStorage.removeItem('usuario');
+    localStorage.removeItem('rolActivo');
+    localStorage.removeItem('idRolActivo');
 
-    window.location.href = '/login.html';
+    window.location.replace('/login.html');
 }
 
 // Obtener usuario autenticado
@@ -50,6 +78,7 @@ export function obtenerUsuario() {
 
     try {
         return JSON.parse(usuario);
+
     } catch (error) {
 
         console.error(
@@ -63,6 +92,34 @@ export function obtenerUsuario() {
     }
 }
 
+// Obtener rol activo
+export function obtenerRolActivo() {
+
+    const usuario = obtenerUsuario();
+
+    return (
+        usuario?.rol ||
+        usuario?.Rol ||
+        usuario?.Nombre_rol ||
+        usuario?.nombre_rol ||
+        localStorage.getItem('rolActivo') ||
+        null
+    );
+}
+
+// Obtener ID del rol activo
+export function obtenerIdRolActivo() {
+
+    const usuario = obtenerUsuario();
+
+    return (
+        usuario?.idRol ??
+        usuario?.IDRol ??
+        localStorage.getItem('idRolActivo') ??
+        null
+    );
+}
+
 // Comprobar si existe una sesión
 export function tieneSesion() {
 
@@ -70,4 +127,3 @@ export function tieneSesion() {
         localStorage.getItem('token')
     );
 }
-
