@@ -1,40 +1,86 @@
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export async function apiFetch(endpoint, options = {}) {
-    const token = localStorage.getItem("token");
+
+    // Comprobar que exista la URL del backend
+    if (!API_URL) {
+        throw new Error(
+            'No está configurada la URL del backend. Revisa tu archivo .env.local.'
+        );
+    }
+
+    const token = localStorage.getItem('token');
 
     const headers = {
-        "Content-Type": "application/json",
         ...options.headers
     };
 
+    // Agregar Content-Type cuando se envía información
+    if (options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+    }
+
+    // Enviar token de autenticación
     if (token) {
         headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-        ...options,
-        headers
-    });
+    let response;
 
-    if (response.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("usuario");
-        window.location.href = "/login.html";
-        throw new Error("Tu sesión ha expirado.");
+    try {
+        response = await fetch(`${API_URL}${endpoint}`, {
+            ...options,
+            headers
+        });
+    } catch (error) {
+        console.error('Error de conexión:', error);
+
+        throw new Error(
+            'No se pudo conectar con el backend. Comprueba que Java Spring Boot esté funcionando.'
+        );
     }
 
-    const contentType = response.headers.get("content-type") || "";
+    // Sesión vencida o token inválido
+    if (response.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('usuario');
 
-    const data = contentType.includes("application/json")
-        ? await response.json()
-        : await response.text();
+        window.location.replace('/login.html');
 
+        throw new Error('Tu sesión ha expirado. Inicia sesión nuevamente.');
+    }
+
+    // Usuario sin permisos
+    if (response.status === 403) {
+        throw new Error('No tienes permisos para realizar esta operación.');
+    }
+
+    // Respuestas sin contenido
+    if (response.status === 204) {
+        if (!response.ok) {
+            throw new Error('La solicitud no pudo completarse.');
+        }
+
+        return null;
+    }
+
+    // Leer respuesta del backend
+    const contentType = response.headers.get('content-type') || '';
+
+    let data;
+
+    if (contentType.includes('application/json')) {
+        data = await response.json();
+    } else {
+        data = await response.text();
+    }
+
+    // Manejar errores HTTP
     if (!response.ok) {
-        const mensaje = typeof data === "object"
-            ? data.message || data.mensaje || "Error en la solicitud."
-            : data || "Error en la solicitud.";
+        const mensaje = typeof data === 'object' && data !== null
+            ? data.message || data.mensaje || data.error || 'Error en la solicitud.'
+            : data || 'Error en la solicitud.';
 
         throw new Error(mensaje);
     }
@@ -42,20 +88,23 @@ export async function apiFetch(endpoint, options = {}) {
     return data;
 }
 
+// Métodos para comunicarse con Java
 export const api = {
+
     get: (endpoint) => apiFetch(endpoint),
 
     post: (endpoint, body) => apiFetch(endpoint, {
-        method: "POST",
+        method: 'POST',
         body: JSON.stringify(body)
     }),
 
     put: (endpoint, body) => apiFetch(endpoint, {
-        method: "PUT",
+        method: 'PUT',
         body: JSON.stringify(body)
     }),
 
     delete: (endpoint) => apiFetch(endpoint, {
-        method: "DELETE"
+        method: 'DELETE'
     })
+
 };
