@@ -10,7 +10,7 @@ import {
 
 import {
     protegerPagina,
-    obtenerUsuario
+    usuarioActual
 } from './proteccion.js';
 
 // Verificar que exista una sesión
