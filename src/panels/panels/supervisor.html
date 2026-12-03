@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Supervisor | AgroVerde</title>
+    <link rel="stylesheet" href="/src/css/home.css">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <h2>AgroVerde</h2>
+        <p>Panel de supervisor</p>
+
+        <nav>
+            <a href="/home.html">Inicio</a>
+            <a href="/panels/supervisor.html">Mi panel</a>
+        </nav>
+
+        <button id="salir">Cerrar sesión</button>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <h1 id="bienvenida">Panel de Supervisor</h1>
+            <p>Supervisa las actividades agrícolas y comerciales.</p>
+        </header>
+
+        <section class="welcome-banner">
+            <h2>Supervisión general</h2>
+            <p>Consulta terrenos, cultivos, incidencias, inventarios y pedidos.</p>
+        </section>
+
+        <section>
+            <h2>Módulos disponibles</h2>
+            <div id="todosModulos" class="modules-grid"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/src/js/panel-supervisor.js"></script>
+</body>
+</html>
