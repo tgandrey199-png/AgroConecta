@@ -28,8 +28,11 @@ export function escapar(valor) {
 
 // Obtener el módulo solicitado en la URL
 export function tablaActual() {
-    return new URLSearchParams(location.search).get('tabla')
-        || 'Agricultores';
+    const tabla = new URLSearchParams(location.search).get('tabla');
+
+    return tabla && esquemas[tabla]
+        ? tabla
+        : 'Agricultores';
 }
 
 // Crear menú de módulos
@@ -71,3 +74,4 @@ export function valorCampo(campo, valor) {
 
     return escapar(valor);
 }
+
