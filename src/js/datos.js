@@ -9,8 +9,24 @@ export async function obtenerTablas() {
 
 // Validar que el módulo exista
 function validarTabla(tabla) {
-    if (!Object.prototype.hasOwnProperty.call(esquemas, tabla)) {
+    if (
+        typeof tabla !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(esquemas, tabla)
+    ) {
         throw new Error('El módulo solicitado no existe.');
+    }
+}
+
+// Validar identificadores
+function validarId(id) {
+    if (
+        id === null ||
+        id === undefined ||
+        String(id).trim() === ''
+    ) {
+        throw new Error(
+            'El identificador del registro es obligatorio.'
+        );
     }
 }
 
@@ -46,10 +62,7 @@ export async function obtenerRegistros(tabla) {
 // Obtener un registro por ID
 export async function obtenerRegistro(tabla, id) {
     validarTabla(tabla);
-
-    if (id === null || id === undefined || id === '') {
-        throw new Error('El identificador del registro es obligatorio.');
-    }
+    validarId(id);
 
     return await api.get(
         `/api/${encodeURIComponent(tabla)}/${encodeURIComponent(id)}`
@@ -70,11 +83,17 @@ export async function obtenerUsuario(id) {
 export async function guardarRegistro(tabla, registro, id = null) {
     validarTabla(tabla);
 
-    if (!registro || typeof registro !== 'object') {
+    if (
+        !registro ||
+        typeof registro !== 'object' ||
+        Array.isArray(registro)
+    ) {
         throw new Error('Los datos del registro no son válidos.');
     }
 
     if (id !== null && id !== undefined) {
+        validarId(id);
+
         return await api.put(
             `/api/${encodeURIComponent(tabla)}/${encodeURIComponent(id)}`,
             registro
@@ -90,10 +109,7 @@ export async function guardarRegistro(tabla, registro, id = null) {
 // Eliminar un registro
 export async function eliminarRegistro(tabla, id) {
     validarTabla(tabla);
-
-    if (id === null || id === undefined || id === '') {
-        throw new Error('El identificador del registro es obligatorio.');
-    }
+    validarId(id);
 
     await api.delete(
         `/api/${encodeURIComponent(tabla)}/${encodeURIComponent(id)}`
@@ -101,4 +117,5 @@ export async function eliminarRegistro(tabla, id) {
 
     return true;
 }
+
 

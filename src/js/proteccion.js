@@ -7,7 +7,6 @@ import {
 
 // Verificar que exista una sesión activa
 export function protegerPagina() {
-
     if (!tieneSesion()) {
         window.location.replace('/login.html');
         return false;
@@ -23,11 +22,11 @@ export function usuarioActual() {
 
 // Obtener el rol del usuario
 export function obtenerRol() {
-
     const usuario = obtenerUsuario();
 
     return (
         usuario?.rol ||
+        usuario?.Rol ||
         usuario?.Nombre_rol ||
         usuario?.nombre_rol ||
         null
@@ -36,26 +35,24 @@ export function obtenerRol() {
 
 // Comprobar permisos según el rol
 export function tienePermiso(rolesPermitidos = []) {
-
     if (!Array.isArray(rolesPermitidos)) {
         return false;
     }
 
     const rol = obtenerRol();
 
-    if (!rol) {
+    if (typeof rol !== 'string' || !rol.trim()) {
         return false;
     }
 
-    return rolesPermitidos.some(
-        permitido =>
-            permitido.toLowerCase() === String(rol).toLowerCase()
+    return rolesPermitidos.some(permitido =>
+        typeof permitido === 'string' &&
+        permitido.toLowerCase() === rol.trim().toLowerCase()
     );
 }
 
 // Proteger una sección según los roles autorizados
 export function protegerPorRol(rolesPermitidos = []) {
-
     if (!protegerPagina()) {
         return false;
     }

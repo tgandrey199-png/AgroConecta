@@ -8,39 +8,57 @@ import {
     tablaActual,
     nombreBonito,
     etiqueta,
-    escapar
+    escapar,
+    valorCampo
 } from './comun.js';
 
 // Inicializar elementos generales
-pintarMenu();
-salir();
+document.addEventListener('DOMContentLoaded', () => {
+    pintarMenu();
+    salir();
+    iniciarModulo();
+});
 
 // Obtener elementos HTML
-const tabla = tablaActual();
-const campos = esquemas[tabla];
+function iniciarModulo() {
 
-const titulo = document.querySelector('#tituloModulo');
-const sub = document.querySelector('#subtituloModulo');
-const contenedor = document.querySelector('#contenidoModulo');
-const bus = document.querySelector('#busqueda');
-const add = document.querySelector('#agregarRegistro');
+    const tabla = tablaActual();
+    const campos = esquemas[tabla];
 
-// Mostrar mensajes
-function mostrarMensaje(mensaje, tipo = 'empty-state') {
-    contenedor.innerHTML = `
-        <div class="${tipo}">
-            ${escapar(mensaje)}
-        </div>
-    `;
-}
+    const titulo = document.querySelector('#tituloModulo');
+    const sub = document.querySelector('#subtituloModulo');
+    const contenedor = document.querySelector('#contenidoModulo');
+    const bus = document.querySelector('#busqueda');
+    const add = document.querySelector('#agregarRegistro');
 
-// Comprobar que existe el módulo
-if (!campos) {
-    titulo.textContent = 'Módulo no encontrado';
-    sub.textContent = 'No se encontró el módulo solicitado.';
-    mostrarMensaje('La tabla solicitada no existe en el modelo.');
-} else {
+    // Comprobar elementos necesarios
+    if (!titulo || !sub || !contenedor) {
+        console.error('No se encontraron los elementos HTML del módulo.');
+        return;
+    }
 
+    // Mostrar mensajes
+    function mostrarMensaje(mensaje, tipo = 'empty-state') {
+        contenedor.innerHTML = `
+            <div class="${tipo}">
+                ${escapar(mensaje)}
+            </div>
+        `;
+    }
+
+    // Comprobar que existe el módulo
+    if (!campos || !Array.isArray(campos)) {
+
+        titulo.textContent = 'Módulo no encontrado';
+        sub.textContent = 'No se encontró el módulo solicitado.';
+
+        if (add) add.style.display = 'none';
+
+        mostrarMensaje('La tabla solicitada no existe en el modelo.');
+        return;
+    }
+
+    // Configurar encabezados
     document.title = `AgroVerde | ${nombreBonito(tabla)}`;
 
     titulo.textContent = nombreBonito(tabla);
@@ -48,11 +66,17 @@ if (!campos) {
     sub.textContent =
         `Administración de ${nombreBonito(tabla).toLowerCase()}. Campos: ${campos.length}.`;
 
-    add.href = `formulario.html?tabla=${encodeURIComponent(tabla)}`;
+    // Configurar botón agregar
+    if (add) {
+        add.href = `formulario.html?tabla=${encodeURIComponent(tabla)}`;
+        add.style.display = '';
+    }
 
     // Ocultar campos sensibles
     const camposVisibles = campos.filter(
         campo => !campo.toLowerCase().includes('contraseña')
+        && !campo.toLowerCase().includes('password')
+        && !campo.toLowerCase().includes('token')
     );
 
     let registros = [];
@@ -60,7 +84,7 @@ if (!campos) {
     // Dibujar tabla
     function renderizarTabla() {
 
-        const busqueda = bus.value.trim().toLowerCase();
+        const busqueda = bus?.value.trim().toLowerCase() || '';
 
         const lista = registros.filter(registro =>
             Object.values(registro).some(valor =>
@@ -68,17 +92,22 @@ if (!campos) {
             )
         );
 
+        // Comprobar si existen registros
         if (lista.length === 0) {
+
             mostrarMensaje(
                 registros.length === 0
                     ? 'No hay registros disponibles en este módulo.'
                     : 'No se encontraron registros con esa búsqueda.'
             );
+
             return;
         }
 
+        // Identificar clave primaria
         const pk = campos[0];
 
+        // Construir tabla HTML
         contenedor.innerHTML = `
             <table>
                 <thead>
@@ -86,6 +115,7 @@ if (!campos) {
                         ${camposVisibles.map(campo => `
                             <th>${escapar(etiqueta(campo))}</th>
                         `).join('')}
+
                         <th>Acciones</th>
                     </tr>
                 </thead>
@@ -94,7 +124,7 @@ if (!campos) {
                     ${lista.map(registro => `
                         <tr>
                             ${camposVisibles.map(campo => `
-                                <td>${escapar(registro[campo] ?? '')}</td>
+                                <td>${valorCampo(campo, registro[campo])}</td>
                             `).join('')}
 
                             <td>
@@ -118,10 +148,13 @@ if (!campos) {
         mostrarMensaje('Cargando registros...');
 
         try {
+
             registros = await obtenerRegistros(tabla);
 
             if (!Array.isArray(registros)) {
-                throw new Error('La respuesta de la API no tiene un formato válido.');
+                throw new Error(
+                    'La respuesta de la API no tiene un formato válido.'
+                );
             }
 
             renderizarTabla();
@@ -138,8 +171,11 @@ if (!campos) {
     }
 
     // Buscar registros
-    bus.addEventListener('input', renderizarTabla);
+    if (bus) {
+        bus.addEventListener('input', renderizarTabla);
+    }
 
     // Primera carga
     cargarRegistros();
 }
+

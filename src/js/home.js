@@ -20,20 +20,28 @@ protegerPagina();
 pintarMenu();
 salir();
 
-// Elementos HTML
+// Obtener elementos HTML
 const contenedor = document.querySelector('#todosModulos');
 const bienvenida = document.querySelector('#bienvenida');
 
 // Mostrar información del usuario
-const usuario = obtenerUsuario();
+const usuario = usuarioActual();
 
 if (bienvenida) {
-    bienvenida.textContent = usuario
-        ? `Bienvenido, ${usuario.Nombre_usuario || usuario.nombre || usuario.correo || 'usuario'}`
+
+    const nombreUsuario = usuario
+        ? usuario.Nombre_usuario ||
+          usuario.nombre ||
+          usuario.correo ||
+          'usuario'
+        : null;
+
+    bienvenida.textContent = nombreUsuario
+        ? `Bienvenido, ${nombreUsuario}`
         : 'Bienvenido a AgroVerde';
 }
 
-// Mostrar módulos
+// Mostrar módulos disponibles
 function mostrarModulos() {
 
     if (!contenedor) {
@@ -43,24 +51,32 @@ function mostrarModulos() {
 
     const modulos = Object.keys(esquemas);
 
+    // Comprobar que existan módulos
     if (modulos.length === 0) {
+
         contenedor.innerHTML = `
             <div class="empty-state">
                 No hay módulos disponibles.
             </div>
         `;
+
         return;
     }
 
+    // Construir tarjetas de módulos
     contenedor.innerHTML = modulos.map(tabla => `
         <a
             class="module-tile"
             href="modulo.html?tabla=${encodeURIComponent(tabla)}"
         >
-            <span>${escapar(nombreBonito(tabla))}</span>
+            <span>
+                ${escapar(nombreBonito(tabla))}
+            </span>
+
             <span>→</span>
         </a>
     `).join('');
 }
 
+// Inicializar panel principal
 mostrarModulos();

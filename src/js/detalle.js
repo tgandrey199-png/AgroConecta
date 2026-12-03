@@ -1,17 +1,38 @@
 
 import { esquemas } from './esquemas.js';
 import { obtenerRegistro } from './datos.js';
-import { nombreBonito, etiqueta, escapar } from './comun.js';
 
+import {
+    nombreBonito,
+    etiqueta,
+    escapar,
+    valorCampo,
+    pintarMenu,
+    salir
+} from './comun.js';
+
+// Inicializar elementos generales
+document.addEventListener('DOMContentLoaded', () => {
+    pintarMenu();
+    salir();
+    cargarDetalle();
+});
+
+// Obtener parámetros de la URL
 const parametros = new URLSearchParams(location.search);
+
 const tabla = parametros.get('tabla') || 'Agricultores';
 const id = parametros.get('id');
 
+// Obtener esquema del módulo
 const campos = esquemas[tabla];
+
+// Obtener elementos HTML
 const titulo = document.querySelector('#tituloDetalle');
 const contenedor = document.querySelector('#contenidoDetalle');
 const volver = document.querySelector('#volver');
 
+// Configurar enlace para regresar
 const urlVolver = tabla === 'Usuario'
     ? 'usuarios.html'
     : `modulo.html?tabla=${encodeURIComponent(tabla)}`;
@@ -20,68 +41,116 @@ if (volver) {
     volver.href = urlVolver;
 }
 
+// Mostrar mensajes
 function mostrarMensaje(mensaje, tipo = 'empty-state') {
-    contenedor.innerHTML = `<div class="${tipo}">${escapar(mensaje)}</div>`;
+
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="${tipo}">
+            ${escapar(mensaje)}
+        </div>
+    `;
 }
 
+// Identificar campos sensibles
+function esCampoSensible(campo) {
+    const nombre = campo.toLowerCase();
+
+    return (
+        nombre.includes('contraseña') ||
+        nombre.includes('password') ||
+        nombre.includes('token')
+    );
+}
+
+// Cargar información del registro
 async function cargarDetalle() {
+
     if (!titulo || !contenedor) {
         console.error('No se encontraron los elementos del detalle.');
         return;
     }
 
-    if (!campos || !id) {
+    // Validar módulo e identificador
+    if (!campos || !Array.isArray(campos) || !id) {
+
         titulo.textContent = 'Registro no disponible';
-        mostrarMensaje('No se indicó un módulo o identificador válido.');
+
+        mostrarMensaje(
+            'No se indicó un módulo o identificador válido.'
+        );
+
         return;
     }
 
+    // Configurar encabezado
     titulo.textContent = nombreBonito(tabla);
-    document.title = `AgroVerde | Detalle de ${nombreBonito(tabla)}`;
+
+    document.title =
+        `AgroVerde | Detalle de ${nombreBonito(tabla)}`;
 
     mostrarMensaje('Cargando información...');
 
     try {
+
+        // Consultar registro mediante la API
         const registro = await obtenerRegistro(tabla, id);
 
-        if (!registro) {
+        if (!registro || typeof registro !== 'object') {
+
             mostrarMensaje(
                 'Este registro no existe. Puede que haya sido eliminado o que el enlace sea incorrecto.'
             );
+
             return;
         }
 
-        // No mostrar contraseñas ni campos relacionados con ellas.
-        const camposVisibles = campos.filter(campo =>
-            !campo.toLowerCase().includes('contraseña')
+        // Ocultar información sensible
+        const camposVisibles = campos.filter(
+            campo => !esCampoSensible(campo)
         );
 
+        // Mostrar información
         contenedor.innerHTML = `
             <div class="detail-grid">
+
                 ${camposVisibles.map(campo => `
                     <div class="detail-item">
-                        <small>${escapar(etiqueta(campo))}</small>
-                        <b>${escapar(registro[campo] ?? '—')}</b>
+
+                        <small>
+                            ${escapar(etiqueta(campo))}
+                        </small>
+
+                        <b>
+                            ${valorCampo(campo, registro[campo])}
+                        </b>
+
                     </div>
                 `).join('')}
+
             </div>
 
             <div class="form-actions">
-                <a class="btn btn-primary"
-                   href="formulario.html?tabla=${encodeURIComponent(tabla)}&id=${encodeURIComponent(id)}">
+
+                <a
+                    class="btn btn-primary"
+                    href="formulario.html?tabla=${encodeURIComponent(tabla)}&id=${encodeURIComponent(id)}"
+                >
                     Editar registro
                 </a>
+
             </div>
         `;
 
     } catch (error) {
+
         console.error('Error al cargar el detalle:', error);
 
         mostrarMensaje(
-            error.message || 'No fue posible cargar la información del registro.',
+            error.message ||
+            'No fue posible cargar la información del registro.',
             'error-state'
         );
     }
 }
-
-cargarDetalle();

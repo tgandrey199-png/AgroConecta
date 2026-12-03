@@ -9,9 +9,19 @@ import {
 import {
     nombreBonito,
     etiqueta,
-    escapar
+    escapar,
+    pintarMenu,
+    salir
 } from './comun.js';
 
+// Inicializar elementos generales
+document.addEventListener('DOMContentLoaded', () => {
+    pintarMenu();
+    salir();
+    iniciar();
+});
+
+// Obtener parámetros de la URL
 const parametros = new URLSearchParams(location.search);
 
 const tabla = parametros.get('tabla') || 'Agricultores';
@@ -19,6 +29,7 @@ const id = parametros.get('id');
 
 const campos = esquemas[tabla];
 
+// Obtener elementos HTML
 const form = document.querySelector('#registroForm');
 const contenedor = document.querySelector('#camposFormulario');
 const titulo = document.querySelector('#tituloFormulario');
@@ -26,111 +37,90 @@ const msg = document.querySelector('#mensaje');
 const volver = document.querySelector('#volver');
 const cancelar = document.querySelector('#cancelar');
 
+// Configurar enlaces de regreso
 const urlVolver = tabla === 'Usuario'
     ? 'usuarios.html'
     : `modulo.html?tabla=${encodeURIComponent(tabla)}`;
 
-// Configurar enlaces de regreso
-volver.href = cancelar.href = urlVolver;
+if (volver) volver.href = urlVolver;
+if (cancelar) cancelar.href = urlVolver;
 
-// Comprobar que existan los elementos
-if (!form || !contenedor || !titulo || !msg) {
-    console.error('No se encontraron los elementos del formulario.');
-} else if (!campos) {
+// Mostrar mensajes
+function mostrarMensaje(mensaje, tipo = '') {
 
-    titulo.textContent = 'Formulario no disponible';
-    contenedor.textContent = 'No existe el módulo solicitado.';
-    form.remove();
+    if (!msg) return;
 
-} else {
+    msg.textContent = mensaje;
 
-    titulo.textContent =
-        `${id ? 'Editar' : 'Agregar'} ${nombreBonito(tabla).toLowerCase()}`;
+    msg.classList.remove('error-state');
 
-    document.title = `AgroVerde | ${titulo.textContent}`;
+    if (tipo) {
+        msg.classList.add(tipo);
+    }
+}
 
-    // Identificar el tipo de campo
-    function obtenerTipo(campo) {
+// Identificar campos sensibles
+function esCampoSensible(campo) {
 
-        if (/fecha/i.test(campo)) return 'date';
+    const nombre = campo.toLowerCase();
 
-        if (/correo/i.test(campo)) return 'email';
+    return (
+        nombre.includes('contraseña') ||
+        nombre.includes('password') ||
+        nombre.includes('token')
+    );
+}
 
-        if (/contraseña/i.test(campo)) return 'password';
+// Identificar el tipo de campo
+function obtenerTipo(campo) {
 
-        if (/telefono|cp|codigo_postal/i.test(campo)) return 'text';
+    if (/fecha/i.test(campo)) return 'date';
 
-        if (/^ID[A-Z_]/i.test(campo) || /^(Cantidad|Precio|Monto|Importe|Superficie|Duracion|Litros|Temperatura|Humedad|Velocidad|Costo|Calificacion)/i.test(campo)) {
-            return 'number';
-        }
+    if (/correo|email/i.test(campo)) return 'email';
 
-        return 'text';
+    if (/contraseña|password/i.test(campo)) return 'password';
+
+    if (/telefono|cp|codigo_postal/i.test(campo)) return 'text';
+
+    if (
+        /^(Cantidad|Precio|Monto|Importe|Superficie|Duracion|Litros|Temperatura|Humedad|Velocidad|Costo|Calificacion)/i.test(campo)
+    ) {
+        return 'number';
     }
 
-    // Identificar campos que deben ser obligatorios
-    function esObligatorio(campo) {
-        return [
-            'Nombre_usuario',
-            'Nombre',
-            'Nombre_producto',
-            'Correo'
-        ].includes(campo);
-    }
+    return 'text';
+}
 
-    // Construir cada campo del formulario
-    function crearCampo(campo, registro = {}) {
+// Identificar campos obligatorios
+function esObligatorio(campo) {
 
-        const valor = registro[campo] ?? '';
-        const tipo = obtenerTipo(campo);
+    return [
+        'Nombre_usuario',
+        'Nombre',
+        'Nombre_producto',
+        'Correo'
+    ].includes(campo);
+}
 
-        const esContrasena = tipo === 'password';
+// Construir cada campo del formulario
+function crearCampo(campo, registro = {}) {
 
-        const requerido = esObligatorio(campo)
-            && !(esContrasena && id);
+    const valor = registro[campo] ?? '';
+    const tipo = obtenerTipo(campo);
 
-        const etiquetaCampo = etiqueta(campo);
+    const esContrasena = tipo === 'password';
 
-        if (esContrasena) {
-            return `
-                <div class="field">
-                    <label for="f_${campo}">
-                        ${escapar(etiquetaCampo)}
-                    </label>
+    const requerido = esObligatorio(campo)
+        && !(esContrasena && id);
 
-                    <input
-                        id="f_${campo}"
-                        name="${campo}"
-                        type="password"
-                        autocomplete="new-password"
-                        placeholder="${id ? 'Dejar vacío para conservar la contraseña actual' : 'Ingresa una contraseña'}"
-                        ${requerido ? 'required' : ''}
-                    >
-                </div>
-            `;
-        }
+    const etiquetaCampo = etiqueta(campo);
 
-        const esTextoLargo =
-            /descripcion|observaciones|justificacion|comentarios/i.test(campo);
-
-        if (esTextoLargo) {
-            return `
-                <div class="field">
-                    <label for="f_${campo}">
-                        ${escapar(etiquetaCampo)}
-                    </label>
-
-                    <textarea
-                        id="f_${campo}"
-                        name="${campo}"
-                        rows="3"
-                        ${requerido ? 'required' : ''}
-                    >${escapar(valor)}</textarea>
-                </div>
-            `;
-        }
+    // Campo de contraseña
+    if (esContrasena) {
 
         return `
             <div class="field">
+
                 <label for="f_${campo}">
                     ${escapar(etiquetaCampo)}
                 </label>
@@ -138,59 +128,152 @@ if (!form || !contenedor || !titulo || !msg) {
                 <input
                     id="f_${campo}"
                     name="${campo}"
-                    type="${tipo}"
-                    value="${escapar(valor)}"
-                    ${tipo === 'number' ? 'step="any"' : ''}
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="${id
+                        ? 'Dejar vacío para conservar la contraseña actual'
+                        : 'Ingresa una contraseña'}"
                     ${requerido ? 'required' : ''}
                 >
+
             </div>
         `;
     }
 
-    // Cargar información y construir el formulario
-    async function iniciarFormulario() {
+    // Campo de texto largo
+    const esTextoLargo =
+        /descripcion|observaciones|justificacion|comentarios/i.test(campo);
 
-        try {
+    if (esTextoLargo) {
 
-            msg.textContent = id
-                ? 'Cargando información...'
-                : '';
+        return `
+            <div class="field">
 
-            let registro = {};
+                <label for="f_${campo}">
+                    ${escapar(etiquetaCampo)}
+                </label>
 
-            if (id) {
-                registro = await obtenerRegistro(tabla, id);
+                <textarea
+                    id="f_${campo}"
+                    name="${campo}"
+                    rows="3"
+                    ${requerido ? 'required' : ''}
+                >${escapar(valor)}</textarea>
 
-                if (!registro) {
-                    throw new Error('No se encontró el registro solicitado.');
-                }
-            }
-
-            const camposFormulario = campos.filter(
-                campo => campo !== campos[0]
-            );
-
-            contenedor.innerHTML = camposFormulario
-                .map(campo => crearCampo(campo, registro))
-                .join('');
-
-            msg.textContent = '';
-
-        } catch (error) {
-
-            console.error(error);
-
-            msg.textContent =
-                error.message || 'No se pudo cargar el formulario.';
-
-            form.querySelector('button[type="submit"]')?.setAttribute(
-                'disabled',
-                'true'
-            );
-        }
+            </div>
+        `;
     }
 
-    // Guardar información
+    // Campos normales
+    return `
+        <div class="field">
+
+            <label for="f_${campo}">
+                ${escapar(etiquetaCampo)}
+            </label>
+
+            <input
+                id="f_${campo}"
+                name="${campo}"
+                type="${tipo}"
+                value="${escapar(valor)}"
+                ${tipo === 'number' ? 'step="any"' : ''}
+                ${requerido ? 'required' : ''}
+            >
+
+        </div>
+    `;
+}
+
+// Inicializar formulario
+async function iniciar() {
+
+    if (!form || !contenedor || !titulo || !msg) {
+
+        console.error(
+            'No se encontraron los elementos del formulario.'
+        );
+
+        return;
+    }
+
+    // Comprobar módulo
+    if (!campos || !Array.isArray(campos)) {
+
+        titulo.textContent = 'Formulario no disponible';
+
+        contenedor.textContent =
+            'No existe el módulo solicitado.';
+
+        form.remove();
+
+        return;
+    }
+
+    titulo.textContent =
+        `${id ? 'Editar' : 'Agregar'} ${nombreBonito(tabla).toLowerCase()}`;
+
+    document.title = `AgroVerde | ${titulo.textContent}`;
+
+    await iniciarFormulario();
+}
+
+// Cargar información y construir formulario
+async function iniciarFormulario() {
+
+    try {
+
+        mostrarMensaje(
+            id ? 'Cargando información...' : ''
+        );
+
+        let registro = {};
+
+        // Consultar registro si se está editando
+        if (id) {
+
+            registro = await obtenerRegistro(tabla, id);
+
+            if (!registro) {
+                throw new Error(
+                    'No se encontró el registro solicitado.'
+                );
+            }
+        }
+
+        // No permitir modificar la clave primaria
+        // ni mostrar campos sensibles
+        const camposFormulario = campos.filter(
+            campo =>
+                campo !== campos[0] &&
+                !esCampoSensible(campo)
+        );
+
+        contenedor.innerHTML = camposFormulario
+            .map(campo => crearCampo(campo, registro))
+            .join('');
+
+        mostrarMensaje('');
+
+    } catch (error) {
+
+        console.error('Error al cargar formulario:', error);
+
+        mostrarMensaje(
+            error.message || 'No se pudo cargar el formulario.',
+            'error-state'
+        );
+
+        form.querySelector('button[type="submit"]')?.setAttribute(
+            'disabled',
+            'true'
+        );
+    }
+}
+
+// Guardar información
+if (form) {
+
     form.addEventListener('submit', async evento => {
 
         evento.preventDefault();
@@ -201,7 +284,7 @@ if (!form || !contenedor || !titulo || !msg) {
 
         try {
 
-            msg.textContent = 'Guardando información...';
+            mostrarMensaje('Guardando información...');
 
             if (boton) boton.disabled = true;
 
@@ -210,11 +293,11 @@ if (!form || !contenedor || !titulo || !msg) {
 
             for (const [campo, valor] of formulario.entries()) {
 
-                // Al editar, no enviar contraseñas vacías
+                // No enviar contraseñas vacías al editar
                 if (
-                    campo.toLowerCase().includes('contraseña')
-                    && id
-                    && !valor.trim()
+                    /contraseña|password/i.test(campo) &&
+                    id &&
+                    !valor.trim()
                 ) {
                     continue;
                 }
@@ -222,11 +305,12 @@ if (!form || !contenedor || !titulo || !msg) {
                 objeto[campo] = valor;
             }
 
+            // Enviar información a la API
             await guardarRegistro(tabla, objeto, id);
 
-            msg.textContent = 'Registro guardado correctamente.';
-
-            msg.classList.remove('error-state');
+            mostrarMensaje(
+                'Registro guardado correctamente.'
+            );
 
             setTimeout(() => {
                 location.href = urlVolver;
@@ -236,14 +320,13 @@ if (!form || !contenedor || !titulo || !msg) {
 
             console.error('Error al guardar:', error);
 
-            msg.textContent =
-                error.message || 'No se pudo guardar el registro.';
-
-            msg.classList.add('error-state');
+            mostrarMensaje(
+                error.message || 'No se pudo guardar el registro.',
+                'error-state'
+            );
 
             if (boton) boton.disabled = false;
         }
     });
-
-    iniciarFormulario();
 }
+

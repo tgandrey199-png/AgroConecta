@@ -12,18 +12,22 @@ export async function apiFetch(endpoint, options = {}) {
 
     const token = localStorage.getItem('token');
 
-    const headers = {
-        ...options.headers
-    };
+    // Preparar encabezados
+    const headers = new Headers(options.headers || {});
 
     // Agregar Content-Type cuando se envía información
-    if (options.body && !headers['Content-Type']) {
-        headers['Content-Type'] = 'application/json';
+    if (options.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+    }
+
+    // Solicitar respuesta JSON por defecto
+    if (!headers.has('Accept')) {
+        headers.set('Accept', 'application/json');
     }
 
     // Enviar token de autenticación
     if (token) {
-        headers.Authorization = `Bearer ${token}`;
+        headers.set('Authorization', `Bearer ${token}`);
     }
 
     let response;
@@ -48,41 +52,51 @@ export async function apiFetch(endpoint, options = {}) {
 
         window.location.replace('/login.html');
 
-        throw new Error('Tu sesión ha expirado. Inicia sesión nuevamente.');
+        throw new Error(
+            'Tu sesión ha expirado. Inicia sesión nuevamente.'
+        );
     }
 
     // Usuario sin permisos
     if (response.status === 403) {
-        throw new Error('No tienes permisos para realizar esta operación.');
+        throw new Error(
+            'No tienes permisos para realizar esta operación.'
+        );
     }
 
     // Respuestas sin contenido
     if (response.status === 204) {
-        if (!response.ok) {
-            throw new Error('La solicitud no pudo completarse.');
-        }
-
         return null;
     }
 
     // Leer respuesta del backend
     const contentType = response.headers.get('content-type') || '';
 
-    let data;
+    let data = null;
 
-    if (contentType.includes('application/json')) {
-        data = await response.json();
-    } else {
-        data = await response.text();
+    try {
+        if (contentType.includes('application/json')) {
+            data = await response.json();
+        } else {
+            data = await response.text();
+        }
+    } catch (error) {
+        throw new Error(
+            'El backend devolvió una respuesta que no se pudo interpretar.'
+        );
     }
 
     // Manejar errores HTTP
     if (!response.ok) {
-        const mensaje = typeof data === 'object' && data !== null
-            ? data.message || data.mensaje || data.error || 'Error en la solicitud.'
-            : data || 'Error en la solicitud.';
+        const mensaje =
+            typeof data === 'object' && data !== null
+                ? data.message ||
+                  data.mensaje ||
+                  data.error ||
+                  'Error en la solicitud.'
+                : data || 'Error en la solicitud.';
 
-        throw new Error(mensaje);
+        throw new Error(String(mensaje));
     }
 
     return data;
