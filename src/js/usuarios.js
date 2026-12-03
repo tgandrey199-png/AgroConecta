@@ -1,84 +1,108 @@
 
-import { esquemas } from './esquemas.js';
-import { obtenerRegistro } from './datos.js';
+import { obtenerUsuarios } from './datos.js';
 import {
-    nombreBonito,
-    etiqueta,
+    pintarMenu,
+    salir,
     escapar
 } from './comun.js';
 
-const parametros = new URLSearchParams(location.search);
-const tabla = parametros.get('tabla') || 'Agricultores';
-const id = parametros.get('id');
+pintarMenu();
+salir();
 
-const campos = esquemas[tabla];
-const titulo = document.querySelector('#tituloDetalle');
-const contenedor = document.querySelector('#contenidoDetalle');
-const volver = document.querySelector('#volver');
+const contenedor = document.querySelector('#tablaUsuarios');
+const busqueda = document.querySelector('#busqueda');
 
-if (volver) {
-    volver.href = tabla === 'Usuario'
-        ? 'usuarios.html'
-        : `modulo.html?tabla=${encodeURIComponent(tabla)}`;
-}
+let usuarios = [];
 
 function mostrarMensaje(mensaje, tipo = 'empty-state') {
-    contenedor.innerHTML = `<div class="${tipo}">${escapar(mensaje)}</div>`;
+    if (!contenedor) return;
+
+    contenedor.innerHTML =
+        `<div class="${tipo}">${escapar(mensaje)}</div>`;
 }
 
-async function cargarDetalle() {
-    if (!titulo || !contenedor) {
-        console.error('No se encontraron los elementos del detalle.');
+function renderizarUsuarios() {
+    if (!contenedor || !busqueda) return;
+
+    const consulta = busqueda.value.trim().toLowerCase();
+
+    const lista = usuarios.filter(usuario => {
+        const texto = [
+            usuario.Nombre_usuario,
+            usuario.Correo,
+            usuario.Telefono,
+            usuario.Estado_cuenta
+        ].join(' ').toLowerCase();
+
+        return texto.includes(consulta);
+    });
+
+    if (lista.length === 0) {
+        mostrarMensaje(
+            usuarios.length === 0
+                ? 'No hay usuarios registrados.'
+                : 'No se encontraron usuarios con esa búsqueda.'
+        );
         return;
     }
 
-    if (!campos || !id) {
-        titulo.textContent = 'Registro no disponible';
-        mostrarMensaje('No se indicó un módulo o identificador válido.');
-        return;
-    }
+    contenedor.innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Teléfono</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${lista.map(usuario => `
+                    <tr>
+                        <td>${escapar(usuario.IDUsuario)}</td>
+                        <td>${escapar(usuario.Nombre_usuario)}</td>
+                        <td>${escapar(usuario.Correo)}</td>
+                        <td>${escapar(usuario.Telefono)}</td>
+                        <td>${escapar(usuario.Estado_cuenta)}</td>
+                        <td>
+                            <a class="table-action"
+                               href="detalle.html?tabla=Usuario&id=${encodeURIComponent(usuario.IDUsuario)}">
+                                Ver detalle →
+                            </a>
+                        </td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+}
 
-    titulo.textContent = nombreBonito(tabla);
-    document.title = `AgroVerde | ${nombreBonito(tabla)}`;
-
-    mostrarMensaje('Cargando información...');
+async function cargarUsuarios() {
+    mostrarMensaje('Cargando usuarios...');
 
     try {
-        const registro = await obtenerRegistro(tabla, id);
+        usuarios = await obtenerUsuarios();
 
-        if (!registro) {
-            mostrarMensaje('Este registro no existe o fue eliminado.');
-            return;
+        if (!Array.isArray(usuarios)) {
+            throw new Error('La respuesta de la API no es válida.');
         }
 
-        const camposVisibles = campos.filter(campo =>
-            !campo.toLowerCase().includes('contraseña')
-        );
+        renderizarUsuarios();
 
-        contenedor.innerHTML = `
-            <div class="detail-grid">
-                ${camposVisibles.map(campo => `
-                    <div class="detail-item">
-                        <small>${escapar(etiqueta(campo))}</small>
-                        <b>${escapar(registro[campo] ?? '—')}</b>
-                    </div>
-                `).join('')}
-            </div>
-
-            <div class="form-actions">
-                <a class="btn btn-primary"
-                   href="formulario.html?tabla=${encodeURIComponent(tabla)}&id=${encodeURIComponent(id)}">
-                   Editar registro
-                </a>
-            </div>
-        `;
     } catch (error) {
-        console.error('Error al cargar el detalle:', error);
+        console.error('Error al cargar usuarios:', error);
+
         mostrarMensaje(
-            error.message || 'No fue posible cargar el registro.',
+            error.message || 'No fue posible cargar los usuarios.',
             'error-state'
         );
     }
 }
 
-cargarDetalle();
+if (busqueda) {
+    busqueda.addEventListener('input', renderizarUsuarios);
+}
+
+cargarUsuarios();
