@@ -11,9 +11,9 @@ import {
 
 const paneles = {
     administrador: '/panels/administrador.html',
-    supervisor: '/panels/supervisor.html',
-    agricultor: '/panels/agricultor.html',
-    cliente: '/panels/cliente.html'
+    productoragricola: '/panels/productor.html',
+    comprador: '/panels/comprador.html',
+    supervisor: '/panels/supervisor.html'
 };
 
 function normalizarRol(rol) {

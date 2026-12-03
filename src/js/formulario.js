@@ -14,12 +14,15 @@ import {
     salir
 } from './comun.js';
 
-// Inicializar elementos generales
-document.addEventListener('DOMContentLoaded', () => {
-    pintarMenu();
-    salir();
-    iniciar();
-});
+import {
+    protegerPagina,
+    obtenerRol
+} from './proteccion.js';
+
+import {
+    obtenerModulosPermitidos,
+    tieneAccesoModulo
+} from './permisos.js';
 
 // Obtener parámetros de la URL
 const parametros = new URLSearchParams(location.search);
@@ -39,8 +42,8 @@ const cancelar = document.querySelector('#cancelar');
 
 // Configurar enlaces de regreso
 const urlVolver = tabla === 'Usuario'
-    ? 'usuarios.html'
-    : `modulo.html?tabla=${encodeURIComponent(tabla)}`;
+    ? '/usuarios.html'
+    : `/modulo.html?tabla=${encodeURIComponent(tabla)}`;
 
 if (volver) volver.href = urlVolver;
 if (cancelar) cancelar.href = urlVolver;
@@ -51,7 +54,6 @@ function mostrarMensaje(mensaje, tipo = '') {
     if (!msg) return;
 
     msg.textContent = mensaje;
-
     msg.classList.remove('error-state');
 
     if (tipo) {
@@ -185,8 +187,52 @@ function crearCampo(campo, registro = {}) {
     `;
 }
 
+// Deshabilitar formulario
+function deshabilitarFormulario() {
+
+    if (form) {
+        form.querySelectorAll('input, textarea, select, button')
+            .forEach(elemento => {
+                elemento.disabled = true;
+            });
+    }
+}
+
+// Mostrar acceso restringido
+function mostrarAccesoRestringido() {
+
+    if (titulo) {
+        titulo.textContent = 'Acceso restringido';
+    }
+
+    if (contenedor) {
+        contenedor.textContent =
+            'Tu tipo de cuenta no tiene permiso para modificar este módulo.';
+    }
+
+    mostrarMensaje(
+        'No tienes autorización para realizar esta operación.',
+        'error-state'
+    );
+
+    deshabilitarFormulario();
+}
+
 // Inicializar formulario
 async function iniciar() {
+
+    // Comprobar sesión
+    if (!protegerPagina()) return;
+
+    // Obtener rol
+    const rol = obtenerRol();
+
+    // Obtener módulos permitidos
+    const modulosPermitidos = obtenerModulosPermitidos(rol);
+
+    // Configurar menú y cierre de sesión
+    pintarMenu(modulosPermitidos);
+    salir();
 
     if (!form || !contenedor || !titulo || !msg) {
 
@@ -197,25 +243,34 @@ async function iniciar() {
         return;
     }
 
-    // Comprobar módulo
+    // Comprobar que el módulo exista
     if (!campos || !Array.isArray(campos)) {
 
         titulo.textContent = 'Formulario no disponible';
+        contenedor.textContent = 'No existe el módulo solicitado.';
 
-        contenedor.textContent =
-            'No existe el módulo solicitado.';
-
-        form.remove();
-
+        deshabilitarFormulario();
         return;
     }
 
+    // Comprobar permisos del usuario
+    if (!tieneAccesoModulo(rol, tabla)) {
+
+        mostrarAccesoRestringido();
+        return;
+    }
+
+    // Configurar título
     titulo.textContent =
         `${id ? 'Editar' : 'Agregar'} ${nombreBonito(tabla).toLowerCase()}`;
 
     document.title = `AgroVerde | ${titulo.textContent}`;
 
+    // Cargar información y construir formulario
     await iniciarFormulario();
+
+    // Configurar evento de guardado
+    configurarGuardado();
 }
 
 // Cargar información y construir formulario
@@ -223,9 +278,7 @@ async function iniciarFormulario() {
 
     try {
 
-        mostrarMensaje(
-            id ? 'Cargando información...' : ''
-        );
+        mostrarMensaje(id ? 'Cargando información...' : '');
 
         let registro = {};
 
@@ -264,15 +317,14 @@ async function iniciarFormulario() {
             'error-state'
         );
 
-        form.querySelector('button[type="submit"]')?.setAttribute(
-            'disabled',
-            'true'
-        );
+        deshabilitarFormulario();
     }
 }
 
-// Guardar información
-if (form) {
+// Configurar guardado
+function configurarGuardado() {
+
+    if (!form) return;
 
     form.addEventListener('submit', async evento => {
 
@@ -308,9 +360,7 @@ if (form) {
             // Enviar información a la API
             await guardarRegistro(tabla, objeto, id);
 
-            mostrarMensaje(
-                'Registro guardado correctamente.'
-            );
+            mostrarMensaje('Registro guardado correctamente.');
 
             setTimeout(() => {
                 location.href = urlVolver;
@@ -329,4 +379,7 @@ if (form) {
         }
     });
 }
+
+// Iniciar cuando el documento esté listo
+document.addEventListener('DOMContentLoaded', iniciar);
 

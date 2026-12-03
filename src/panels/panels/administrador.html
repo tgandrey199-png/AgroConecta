@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administrador | AgroVerde</title>
+    <link rel="stylesheet" href="/src/css/home.css">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <h2>AgroVerde</h2>
+        <p>Panel de administración</p>
+
+        <nav>
+            <a href="/home.html">Inicio</a>
+            <a href="/panels/administrador.html">Panel administrador</a>
+        </nav>
+
+        <button id="salir">Cerrar sesión</button>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <h1 id="bienvenida">Panel de Administrador</h1>
+            <p>Gestión general del sistema AgroVerde</p>
+        </header>
+
+        <section class="welcome-banner">
+            <h2>Bienvenido al sistema</h2>
+            <p>Desde aquí puedes administrar todos los módulos de AgroVerde.</p>
+        </section>
+
+        <section>
+            <h2>Todos los módulos</h2>
+            <div id="todosModulos" class="modules-grid"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/src/js/panel-administrador.js"></script>
+</body>
+</html>

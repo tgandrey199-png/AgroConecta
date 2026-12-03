@@ -11,12 +11,15 @@ import {
     salir
 } from './comun.js';
 
-// Inicializar elementos generales
-document.addEventListener('DOMContentLoaded', () => {
-    pintarMenu();
-    salir();
-    cargarDetalle();
-});
+import {
+    protegerPagina,
+    obtenerRol
+} from './proteccion.js';
+
+import {
+    obtenerModulosPermitidos,
+    tieneAccesoModulo
+} from './permisos.js';
 
 // Obtener parámetros de la URL
 const parametros = new URLSearchParams(location.search);
@@ -34,8 +37,8 @@ const volver = document.querySelector('#volver');
 
 // Configurar enlace para regresar
 const urlVolver = tabla === 'Usuario'
-    ? 'usuarios.html'
-    : `modulo.html?tabla=${encodeURIComponent(tabla)}`;
+    ? '/usuarios.html'
+    : `/modulo.html?tabla=${encodeURIComponent(tabla)}`;
 
 if (volver) {
     volver.href = urlVolver;
@@ -55,6 +58,7 @@ function mostrarMensaje(mensaje, tipo = 'empty-state') {
 
 // Identificar campos sensibles
 function esCampoSensible(campo) {
+
     const nombre = campo.toLowerCase();
 
     return (
@@ -64,8 +68,31 @@ function esCampoSensible(campo) {
     );
 }
 
+// Mostrar acceso restringido
+function mostrarAccesoRestringido() {
+
+    titulo.textContent = 'Acceso restringido';
+
+    mostrarMensaje(
+        'Tu tipo de cuenta no tiene permiso para consultar este módulo.'
+    );
+}
+
 // Cargar información del registro
 async function cargarDetalle() {
+
+    // Comprobar sesión
+    if (!protegerPagina()) return;
+
+    // Obtener rol
+    const rol = obtenerRol();
+
+    // Obtener módulos permitidos
+    const modulosPermitidos = obtenerModulosPermitidos(rol);
+
+    // Configurar menú y cierre de sesión
+    pintarMenu(modulosPermitidos);
+    salir();
 
     if (!titulo || !contenedor) {
         console.error('No se encontraron los elementos del detalle.');
@@ -81,6 +108,13 @@ async function cargarDetalle() {
             'No se indicó un módulo o identificador válido.'
         );
 
+        return;
+    }
+
+    // Comprobar permisos
+    if (!tieneAccesoModulo(rol, tabla)) {
+
+        mostrarAccesoRestringido();
         return;
     }
 
@@ -130,17 +164,6 @@ async function cargarDetalle() {
                 `).join('')}
 
             </div>
-
-            <div class="form-actions">
-
-                <a
-                    class="btn btn-primary"
-                    href="formulario.html?tabla=${encodeURIComponent(tabla)}&id=${encodeURIComponent(id)}"
-                >
-                    Editar registro
-                </a>
-
-            </div>
         `;
 
     } catch (error) {
@@ -154,3 +177,6 @@ async function cargarDetalle() {
         );
     }
 }
+
+// Inicializar cuando el documento esté listo
+document.addEventListener('DOMContentLoaded', cargarDetalle);

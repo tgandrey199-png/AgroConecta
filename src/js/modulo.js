@@ -12,15 +12,41 @@ import {
     valorCampo
 } from './comun.js';
 
-// Inicializar elementos generales
+import {
+    protegerPagina,
+    obtenerRol
+} from './proteccion.js';
+
+import {
+    obtenerModulosPermitidos,
+    tieneAccesoModulo
+} from './permisos.js';
+
+// Inicializar el módulo
 document.addEventListener('DOMContentLoaded', () => {
-    pintarMenu();
+
+    // Comprobar sesión
+    if (!protegerPagina()) return;
+
+    // Configurar cierre de sesión
     salir();
-    iniciarModulo();
+
+    // Obtener rol
+    const rol = obtenerRol();
+
+    // Obtener módulos permitidos
+    const modulosPermitidos = obtenerModulosPermitidos(rol);
+
+    // Crear menú según el rol
+    pintarMenu(modulosPermitidos);
+
+    // Iniciar módulo solicitado
+    iniciarModulo(rol);
+
 });
 
 // Obtener elementos HTML
-function iniciarModulo() {
+function iniciarModulo(rol) {
 
     const tabla = tablaActual();
     const campos = esquemas[tabla];
@@ -46,15 +72,41 @@ function iniciarModulo() {
         `;
     }
 
+    // Ocultar botón agregar
+    function ocultarAgregar() {
+        if (add) {
+            add.style.display = 'none';
+        }
+    }
+
     // Comprobar que existe el módulo
     if (!campos || !Array.isArray(campos)) {
 
         titulo.textContent = 'Módulo no encontrado';
         sub.textContent = 'No se encontró el módulo solicitado.';
 
-        if (add) add.style.display = 'none';
+        ocultarAgregar();
 
         mostrarMensaje('La tabla solicitada no existe en el modelo.');
+        return;
+    }
+
+    // Comprobar permisos del usuario
+    if (!tieneAccesoModulo(rol, tabla)) {
+
+        document.title = 'AgroVerde | Acceso restringido';
+
+        titulo.textContent = 'Acceso restringido';
+
+        sub.textContent =
+            'Tu tipo de cuenta no tiene acceso a este módulo.';
+
+        ocultarAgregar();
+
+        mostrarMensaje(
+            'No tienes permisos para consultar este módulo.'
+        );
+
         return;
     }
 
@@ -68,15 +120,15 @@ function iniciarModulo() {
 
     // Configurar botón agregar
     if (add) {
-        add.href = `formulario.html?tabla=${encodeURIComponent(tabla)}`;
+        add.href = `/formulario.html?tabla=${encodeURIComponent(tabla)}`;
         add.style.display = '';
     }
 
     // Ocultar campos sensibles
-    const camposVisibles = campos.filter(
-        campo => !campo.toLowerCase().includes('contraseña')
-        && !campo.toLowerCase().includes('password')
-        && !campo.toLowerCase().includes('token')
+    const camposVisibles = campos.filter(campo =>
+        !campo.toLowerCase().includes('contraseña') &&
+        !campo.toLowerCase().includes('password') &&
+        !campo.toLowerCase().includes('token')
     );
 
     let registros = [];
@@ -130,7 +182,7 @@ function iniciarModulo() {
                             <td>
                                 <a
                                     class="table-action"
-                                    href="detalle.html?tabla=${encodeURIComponent(tabla)}&id=${encodeURIComponent(registro[pk])}"
+                                    href="/detalle.html?tabla=${encodeURIComponent(tabla)}&id=${encodeURIComponent(registro[pk])}"
                                 >
                                     Ver detalle →
                                 </a>
@@ -178,4 +230,5 @@ function iniciarModulo() {
     // Primera carga
     cargarRegistros();
 }
+
 
