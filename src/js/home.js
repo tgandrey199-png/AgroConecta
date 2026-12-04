@@ -48,9 +48,10 @@ function iniciarHome() {
 
     // Obtener nombre del usuario
     const nombre =
+        usuario?.name ||
+        usuario?.nombre ||
         usuario?.Nombre_usuario ||
         usuario?.nombre_usuario ||
-        usuario?.nombre ||
         'Usuario';
 
     // Mostrar bienvenida

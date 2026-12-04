@@ -2,8 +2,7 @@
 import {
     tieneSesion,
     obtenerUsuario,
-    obtenerRolActivo,
-    obtenerIdRolActivo,
+    obtenerRol,
     cerrarSesion
 } from './auth.js';
 
@@ -34,14 +33,12 @@ export function usuarioActual() {
 }
 
 // Obtener el rol del usuario
-export function obtenerRol() {
-    return obtenerRolActivo();
+export function obtenerRolActual() {
+    return obtenerRol();
 }
 
-// Obtener ID del rol activo
-export function obtenerIdRol() {
-    return obtenerIdRolActivo();
-}
+// Mantener compatibilidad con home.js y otros archivos
+export { obtenerRol };
 
 // Comprobar permisos según el nombre del rol
 export function tienePermiso(rolesPermitidos = []) {
@@ -61,24 +58,6 @@ export function tienePermiso(rolesPermitidos = []) {
     );
 }
 
-// Comprobar permisos según el ID del rol
-export function tieneIdRolPermitido(idsPermitidos = []) {
-
-    if (!Array.isArray(idsPermitidos)) {
-        return false;
-    }
-
-    const idRol = obtenerIdRol();
-
-    if (idRol === null || idRol === undefined) {
-        return false;
-    }
-
-    return idsPermitidos.some(
-        id => String(id) === String(idRol)
-    );
-}
-
 // Proteger una sección según los roles autorizados
 export function protegerPorRol(rolesPermitidos = []) {
 
@@ -87,21 +66,6 @@ export function protegerPorRol(rolesPermitidos = []) {
     }
 
     if (!tienePermiso(rolesPermitidos)) {
-        window.location.replace('/home.html');
-        return false;
-    }
-
-    return true;
-}
-
-// Proteger una sección según los ID de rol autorizados
-export function protegerPorIdRol(idsPermitidos = []) {
-
-    if (!protegerPagina()) {
-        return false;
-    }
-
-    if (!tieneIdRolPermitido(idsPermitidos)) {
         window.location.replace('/home.html');
         return false;
     }

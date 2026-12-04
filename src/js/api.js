@@ -21,6 +21,7 @@ export async function apiFetch(endpoint, options = {}) {
         headers.set('Content-Type', 'application/json');
     }
 
+    // Enviar el token cuando exista una sesión
     if (token) {
         headers.set('Authorization', `Bearer ${token}`);
     }
@@ -38,17 +39,14 @@ export async function apiFetch(endpoint, options = {}) {
         );
     }
 
-    // Token vencido o inválido.
+    // Sesión vencida o token inválido
     if (response.status === 401) {
 
         const esLogin = endpoint.includes('/api/auth/login');
-        const tieneToken = Boolean(token);
 
-        if (tieneToken && !esLogin) {
+        if (token && !esLogin) {
             localStorage.removeItem('token');
             localStorage.removeItem('usuario');
-            localStorage.removeItem('rolActivo');
-            localStorage.removeItem('idRolActivo');
 
             window.location.replace('/login.html');
         }
@@ -60,7 +58,9 @@ export async function apiFetch(endpoint, options = {}) {
         } catch {}
 
         throw new Error(
-            errorData.message || 'Credenciales incorrectas o sesión vencida.'
+            errorData.message ||
+            errorData.mensaje ||
+            'Credenciales incorrectas o sesión vencida.'
         );
     }
 
@@ -88,11 +88,14 @@ export async function apiFetch(endpoint, options = {}) {
     }
 
     if (!response.ok) {
+
         const mensaje = typeof data === 'object' && data !== null
             ? data.message || data.mensaje || data.error
             : data;
 
-        throw new Error(mensaje || 'Error en la solicitud.');
+        throw new Error(
+            mensaje || 'Error en la solicitud.'
+        );
     }
 
     return data;
