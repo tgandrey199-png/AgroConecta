@@ -13,8 +13,7 @@ import {
 const paneles = {
     administrador: '/panels/administrador.html',
     productoragricola: '/panels/productor.html',
-    comprador: '/panels/comprador.html',
-    supervisor: '/panels/supervisor.html'
+    comprador: '/panels/comprador.html'
 };
 
 // Normalizar el nombre del rol
@@ -30,23 +29,18 @@ function normalizarRol(rol) {
 // Inicializar página principal
 function iniciarHome() {
 
-    // Verificar que exista una sesión
     if (!protegerPagina()) return;
 
-    // Configurar botón de cierre de sesión
     salir();
 
-    // Obtener información del usuario
     const usuario = usuarioActual();
     const rol = obtenerRol();
 
-    // Obtener elementos HTML
     const bienvenida = document.querySelector('#bienvenida');
     const rolUsuario = document.querySelector('#rolUsuario');
     const avatar = document.querySelector('.avatar');
     const contenedor = document.querySelector('#todosModulos');
 
-    // Obtener nombre del usuario
     const nombre =
         usuario?.name ||
         usuario?.nombre ||
@@ -54,28 +48,21 @@ function iniciarHome() {
         usuario?.nombre_usuario ||
         'Usuario';
 
-    // Mostrar bienvenida
     if (bienvenida) {
         bienvenida.textContent = `¡Bienvenido, ${nombre}!`;
     }
 
-    // Mostrar rol
     if (rolUsuario) {
         rolUsuario.textContent = rol || 'Rol no identificado';
     }
 
-    // Mostrar inicial del usuario
     if (avatar) {
         avatar.textContent = nombre.charAt(0).toUpperCase();
     }
 
-    // Normalizar rol
     const rolNormalizado = normalizarRol(rol);
-
-    // Buscar panel correspondiente
     const destino = paneles[rolNormalizado];
 
-    // Validar que el usuario tenga un panel asignado
     if (!destino) {
 
         if (contenedor) {
@@ -87,17 +74,11 @@ function iniciarHome() {
             `;
         }
 
-        console.error(
-            'No se encontró un panel para el rol:',
-            rol
-        );
-
+        console.error('No se encontró un panel para el rol:', rol);
         return;
     }
 
-    // Redirigir al panel correspondiente
     window.location.replace(destino);
 }
 
-// Ejecutar cuando el documento esté listo
 document.addEventListener('DOMContentLoaded', iniciarHome);

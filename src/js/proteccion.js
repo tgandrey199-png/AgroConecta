@@ -6,14 +6,27 @@ import {
     cerrarSesion
 } from './auth.js';
 
-// Normalizar nombres de roles
+// Normalizar roles igual que en auth.js
 function normalizarRol(rol) {
-    return String(rol || '')
+
+    const roles = {
+        admin: 'administrador',
+        administrador: 'administrador',
+        agricultores: 'productoragricola',
+        agricultor: 'productoragricola',
+        productoragricola: 'productoragricola',
+        comprador: 'comprador',
+        compradores: 'comprador'
+    };
+
+    const clave = String(rol || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
         .toLowerCase()
-        .replace(/[\s_-]+/g, '');
+        .replace(/[\s_-]/g, '');
+
+    return roles[clave] || clave;
 }
 
 // Verificar que exista una sesión activa
@@ -37,7 +50,7 @@ export function obtenerRolActual() {
     return obtenerRol();
 }
 
-// Mantener compatibilidad con home.js y otros archivos
+// Mantener compatibilidad con otros archivos
 export { obtenerRol };
 
 // Comprobar permisos según el nombre del rol
