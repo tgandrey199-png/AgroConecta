@@ -7,22 +7,27 @@ import {
     escapar
 } from './comun.js';
 
-// Inicializar elementos generales
-document.addEventListener('DOMContentLoaded', () => {
-    pintarMenu();
-    salir();
-    iniciarUsuarios();
-});
+import {
+    protegerPagina,
+    obtenerRol
+} from './proteccion.js';
 
-// Obtener elementos HTML
+import {
+    tieneAccesoModulo,
+    obtenerModulosPermitidos
+} from './permisos.js';
+
+// Elementos HTML
 const contenedor = document.querySelector('#tablaUsuarios');
 const busqueda = document.querySelector('#busqueda');
 
 let usuarios = [];
 
+// Inicializar página
+document.addEventListener('DOMContentLoaded', iniciarUsuarios);
+
 // Mostrar mensajes
 function mostrarMensaje(mensaje, tipo = 'empty-state') {
-
     if (!contenedor) return;
 
     contenedor.innerHTML = `
@@ -32,16 +37,13 @@ function mostrarMensaje(mensaje, tipo = 'empty-state') {
     `;
 }
 
-// Renderizar tabla de usuarios
+// Filtrar y mostrar usuarios
 function renderizarUsuarios() {
-
     if (!contenedor) return;
 
     const consulta = busqueda?.value.trim().toLowerCase() || '';
 
-    // Filtrar usuarios
     const lista = usuarios.filter(usuario => {
-
         const texto = [
             usuario.IDUsuario,
             usuario.Nombre_usuario,
@@ -56,22 +58,17 @@ function renderizarUsuarios() {
         return texto.includes(consulta);
     });
 
-    // Comprobar resultados
     if (lista.length === 0) {
-
         mostrarMensaje(
             usuarios.length === 0
                 ? 'No hay usuarios registrados.'
                 : 'No se encontraron usuarios con esa búsqueda.'
         );
-
         return;
     }
 
-    // Construir tabla
     contenedor.innerHTML = `
         <table>
-
             <thead>
                 <tr>
                     <th>ID</th>
@@ -84,67 +81,43 @@ function renderizarUsuarios() {
             </thead>
 
             <tbody>
-
                 ${lista.map(usuario => `
                     <tr>
-
-                        <td>
-                            ${escapar(usuario.IDUsuario)}
-                        </td>
-
-                        <td>
-                            ${escapar(usuario.Nombre_usuario)}
-                        </td>
-
-                        <td>
-                            ${escapar(usuario.Correo)}
-                        </td>
-
-                        <td>
-                            ${escapar(usuario.Telefono)}
-                        </td>
-
-                        <td>
-                            ${escapar(usuario.Estado_cuenta)}
-                        </td>
-
+                        <td>${escapar(usuario.IDUsuario)}</td>
+                        <td>${escapar(usuario.Nombre_usuario)}</td>
+                        <td>${escapar(usuario.Correo)}</td>
+                        <td>${escapar(usuario.Telefono)}</td>
+                        <td>${escapar(usuario.Estado_cuenta)}</td>
                         <td>
                             <a
                                 class="table-action"
-                                href="detalle.html?tabla=Usuario&id=${encodeURIComponent(usuario.IDUsuario ?? '')}"
+                                href="/detalle.html?tabla=Usuario&id=${encodeURIComponent(usuario.IDUsuario ?? '')}"
                             >
-                                Ver detalle →
+                                Ver detalle
                             </a>
                         </td>
-
                     </tr>
                 `).join('')}
-
             </tbody>
-
         </table>
     `;
 }
 
-// Cargar usuarios desde la API
+// Consultar usuarios
 async function cargarUsuarios() {
-
     mostrarMensaje('Cargando usuarios...');
 
     try {
+        const respuesta = await obtenerUsuarios();
 
-        usuarios = await obtenerUsuarios();
-
-        if (!Array.isArray(usuarios)) {
-            throw new Error(
-                'La respuesta de la API no tiene un formato válido.'
-            );
+        if (!Array.isArray(respuesta)) {
+            throw new Error('La API devolvió un formato de datos no válido.');
         }
 
+        usuarios = respuesta;
         renderizarUsuarios();
 
     } catch (error) {
-
         console.error('Error al cargar usuarios:', error);
 
         mostrarMensaje(
@@ -154,19 +127,32 @@ async function cargarUsuarios() {
     }
 }
 
-// Inicializar módulo de usuarios
+// Inicializar módulo
 function iniciarUsuarios() {
+    if (!protegerPagina()) return;
+
+    const rol = obtenerRol();
+
+    pintarMenu(obtenerModulosPermitidos(rol));
+    salir();
 
     if (!contenedor) {
         console.error('No se encontró el elemento #tablaUsuarios.');
         return;
     }
 
-    // Activar búsqueda
+    // Solo el administrador puede consultar este módulo
+    if (!tieneAccesoModulo(rol, 'Usuario')) {
+        mostrarMensaje(
+            'No tienes permiso para consultar los usuarios.',
+            'error-state'
+        );
+        return;
+    }
+
     if (busqueda) {
         busqueda.addEventListener('input', renderizarUsuarios);
     }
 
-    // Primera carga
     cargarUsuarios();
 }

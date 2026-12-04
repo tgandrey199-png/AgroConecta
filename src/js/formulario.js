@@ -41,9 +41,7 @@ const volver = document.querySelector('#volver');
 const cancelar = document.querySelector('#cancelar');
 
 // Configurar enlaces de regreso
-const urlVolver = tabla === 'Usuario'
-    ? '/usuarios.html'
-    : `/modulo.html?tabla=${encodeURIComponent(tabla)}`;
+const urlVolver = `/modulo.html?tabla=${encodeURIComponent(tabla)}`;
 
 if (volver) volver.href = urlVolver;
 if (cancelar) cancelar.href = urlVolver;
@@ -64,10 +62,11 @@ function mostrarMensaje(mensaje, tipo = '') {
 // Identificar campos sensibles
 function esCampoSensible(campo) {
 
-    const nombre = campo.toLowerCase();
+    const nombre = String(campo || '').toLowerCase();
 
     return (
         nombre.includes('contraseña') ||
+        nombre.includes('contrasena') ||
         nombre.includes('password') ||
         nombre.includes('token')
     );
@@ -80,9 +79,13 @@ function obtenerTipo(campo) {
 
     if (/correo|email/i.test(campo)) return 'email';
 
-    if (/contraseña|password/i.test(campo)) return 'password';
+    if (/contraseña|contrasena|password/i.test(campo)) {
+        return 'password';
+    }
 
-    if (/telefono|cp|codigo_postal/i.test(campo)) return 'text';
+    if (/telefono|cp|codigo_postal/i.test(campo)) {
+        return 'text';
+    }
 
     if (
         /^(Cantidad|Precio|Monto|Importe|Superficie|Duracion|Litros|Temperatura|Humedad|Velocidad|Costo|Calificacion)/i.test(campo)
@@ -117,7 +120,6 @@ function crearCampo(campo, registro = {}) {
 
     const etiquetaCampo = etiqueta(campo);
 
-    // Campo de contraseña
     if (esContrasena) {
 
         return `
@@ -142,7 +144,6 @@ function crearCampo(campo, registro = {}) {
         `;
     }
 
-    // Campo de texto largo
     const esTextoLargo =
         /descripcion|observaciones|justificacion|comentarios/i.test(campo);
 
@@ -166,7 +167,6 @@ function crearCampo(campo, registro = {}) {
         `;
     }
 
-    // Campos normales
     return `
         <div class="field">
 
@@ -211,7 +211,7 @@ function mostrarAccesoRestringido() {
     }
 
     mostrarMensaje(
-        'No tienes autorización para realizar esta operación.',
+        'La creación y edición están deshabilitadas temporalmente.',
         'error-state'
     );
 
@@ -221,16 +221,12 @@ function mostrarAccesoRestringido() {
 // Inicializar formulario
 async function iniciar() {
 
-    // Comprobar sesión
     if (!protegerPagina()) return;
 
-    // Obtener rol
     const rol = obtenerRol();
 
-    // Obtener módulos permitidos
     const modulosPermitidos = obtenerModulosPermitidos(rol);
 
-    // Configurar menú y cierre de sesión
     pintarMenu(modulosPermitidos);
     salir();
 
@@ -243,7 +239,6 @@ async function iniciar() {
         return;
     }
 
-    // Comprobar que el módulo exista
     if (!campos || !Array.isArray(campos)) {
 
         titulo.textContent = 'Formulario no disponible';
@@ -253,131 +248,14 @@ async function iniciar() {
         return;
     }
 
-    // Comprobar permisos del usuario
     if (!tieneAccesoModulo(rol, tabla)) {
 
         mostrarAccesoRestringido();
         return;
     }
 
-    // Configurar título
-    titulo.textContent =
-        `${id ? 'Editar' : 'Agregar'} ${nombreBonito(tabla).toLowerCase()}`;
-
-    document.title = `AgroVerde | ${titulo.textContent}`;
-
-    // Cargar información y construir formulario
-    await iniciarFormulario();
-
-    // Configurar evento de guardado
-    configurarGuardado();
-}
-
-// Cargar información y construir formulario
-async function iniciarFormulario() {
-
-    try {
-
-        mostrarMensaje(id ? 'Cargando información...' : '');
-
-        let registro = {};
-
-        // Consultar registro si se está editando
-        if (id) {
-
-            registro = await obtenerRegistro(tabla, id);
-
-            if (!registro) {
-                throw new Error(
-                    'No se encontró el registro solicitado.'
-                );
-            }
-        }
-
-        // No permitir modificar la clave primaria
-        // ni mostrar campos sensibles
-        const camposFormulario = campos.filter(
-            campo =>
-                campo !== campos[0] &&
-                !esCampoSensible(campo)
-        );
-
-        contenedor.innerHTML = camposFormulario
-            .map(campo => crearCampo(campo, registro))
-            .join('');
-
-        mostrarMensaje('');
-
-    } catch (error) {
-
-        console.error('Error al cargar formulario:', error);
-
-        mostrarMensaje(
-            error.message || 'No se pudo cargar el formulario.',
-            'error-state'
-        );
-
-        deshabilitarFormulario();
-    }
-}
-
-// Configurar guardado
-function configurarGuardado() {
-
-    if (!form) return;
-
-    form.addEventListener('submit', async evento => {
-
-        evento.preventDefault();
-
-        if (!form.reportValidity()) return;
-
-        const boton = form.querySelector('button[type="submit"]');
-
-        try {
-
-            mostrarMensaje('Guardando información...');
-
-            if (boton) boton.disabled = true;
-
-            const formulario = new FormData(form);
-            const objeto = {};
-
-            for (const [campo, valor] of formulario.entries()) {
-
-                // No enviar contraseñas vacías al editar
-                if (
-                    /contraseña|password/i.test(campo) &&
-                    id &&
-                    !valor.trim()
-                ) {
-                    continue;
-                }
-
-                objeto[campo] = valor;
-            }
-
-            // Enviar información a la API
-            await guardarRegistro(tabla, objeto, id);
-
-            mostrarMensaje('Registro guardado correctamente.');
-
-            setTimeout(() => {
-                location.href = urlVolver;
-            }, 1000);
-
-        } catch (error) {
-
-            console.error('Error al guardar:', error);
-
-            mostrarMensaje(
-                error.message || 'No se pudo guardar el registro.',
-                'error-state'
-            );
-
-            if (boton) boton.disabled = false;
-        }
-    });
+    // Temporalmente no permitir creación ni edición
+    mostrarAccesoRestringido();
 }
 
 // Iniciar cuando el documento esté listo

@@ -2,13 +2,14 @@
 import { esquemas } from './esquemas.js';
 import { api } from './api.js';
 
-// Obtener los nombres de los módulos
+// Obtener los nombres de los módulos registrados
 export async function obtenerTablas() {
     return Object.keys(esquemas);
 }
 
 // Validar que el módulo exista
 function validarTabla(tabla) {
+
     if (
         typeof tabla !== 'string' ||
         !Object.prototype.hasOwnProperty.call(esquemas, tabla)
@@ -19,6 +20,7 @@ function validarTabla(tabla) {
 
 // Validar identificadores
 function validarId(id) {
+
     if (
         id === null ||
         id === undefined ||
@@ -30,26 +32,45 @@ function validarId(id) {
     }
 }
 
-// Obtener todos los registros
+// Validar datos de un registro
+function validarRegistro(registro) {
+
+    if (
+        !registro ||
+        typeof registro !== 'object' ||
+        Array.isArray(registro)
+    ) {
+        throw new Error(
+            'Los datos del registro no son válidos.'
+        );
+    }
+}
+
+// Obtener todos los registros de un módulo
 export async function obtenerRegistros(tabla) {
+
     validarTabla(tabla);
 
     const respuesta = await api.get(
         `/api/${encodeURIComponent(tabla)}`
     );
 
+    // Respuesta directa en forma de arreglo
     if (Array.isArray(respuesta)) {
         return respuesta;
     }
 
+    // Respuesta dentro de la propiedad registros
     if (Array.isArray(respuesta?.registros)) {
         return respuesta.registros;
     }
 
+    // Respuesta paginada
     if (Array.isArray(respuesta?.content)) {
         return respuesta.content;
     }
 
+    // Respuesta dentro de data
     if (Array.isArray(respuesta?.data)) {
         return respuesta.data;
     }
@@ -59,8 +80,9 @@ export async function obtenerRegistros(tabla) {
     );
 }
 
-// Obtener un registro por ID
+// Obtener un registro por su identificador
 export async function obtenerRegistro(tabla, id) {
+
     validarTabla(tabla);
     validarId(id);
 
@@ -69,29 +91,29 @@ export async function obtenerRegistro(tabla, id) {
     );
 }
 
-// Obtener usuarios
+// Obtener todos los usuarios
 export async function obtenerUsuarios() {
-    return obtenerRegistros('Usuario');
+    return await obtenerRegistros('Usuario');
 }
 
-// Obtener un usuario
+// Obtener un usuario por su identificador
 export async function obtenerUsuario(id) {
-    return obtenerRegistro('Usuario', id);
+    return await obtenerRegistro('Usuario', id);
 }
 
 // Crear o actualizar un registro
-export async function guardarRegistro(tabla, registro, id = null) {
+export async function guardarRegistro(
+    tabla,
+    registro,
+    id = null
+) {
+
     validarTabla(tabla);
+    validarRegistro(registro);
 
-    if (
-        !registro ||
-        typeof registro !== 'object' ||
-        Array.isArray(registro)
-    ) {
-        throw new Error('Los datos del registro no son válidos.');
-    }
-
+    // Actualizar registro existente
     if (id !== null && id !== undefined) {
+
         validarId(id);
 
         return await api.put(
@@ -100,6 +122,7 @@ export async function guardarRegistro(tabla, registro, id = null) {
         );
     }
 
+    // Crear registro nuevo
     return await api.post(
         `/api/${encodeURIComponent(tabla)}`,
         registro
@@ -108,6 +131,7 @@ export async function guardarRegistro(tabla, registro, id = null) {
 
 // Eliminar un registro
 export async function eliminarRegistro(tabla, id) {
+
     validarTabla(tabla);
     validarId(id);
 

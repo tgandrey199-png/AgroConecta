@@ -14,54 +14,93 @@ import {
 
 import { esquemas } from './esquemas.js';
 
-// Comprobar sesión
-if (!protegerPagina()) {
-    throw new Error('No existe una sesión activa');
+// Normalizar nombre del rol
+function normalizarRol(rol) {
+    return String(rol || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]+/g, '');
 }
 
-// Comprobar que el usuario sea administrador
-const rol = obtenerRol();
-
-const normalizar = texto => String(texto || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_-]+/g, '');
-
-if (normalizar(rol) !== 'administrador') {
-    window.location.replace('/home.html');
-} else {
-    iniciarPanel();
-}
-
+// Inicializar panel del administrador
 function iniciarPanel() {
-    const usuario = usuarioActual();
-    const nombre = usuario?.Nombre_usuario ||
-                  usuario?.nombre_usuario ||
-                  usuario?.nombre ||
-                  'Administrador';
 
+    // Comprobar sesión
+    if (!protegerPagina()) return;
+
+    // Comprobar rol
+    const rol = obtenerRol();
+
+    if (normalizarRol(rol) !== 'administrador') {
+        window.location.replace('/home.html');
+        return;
+    }
+
+    // Obtener usuario
+    const usuario = usuarioActual();
+
+    const nombre =
+        usuario?.Nombre_usuario ||
+        usuario?.nombre_usuario ||
+        usuario?.nombre ||
+        'Administrador';
+
+    // Obtener elementos HTML
     const bienvenida = document.querySelector('#bienvenida');
     const contenedor = document.querySelector('#todosModulos');
 
+    // Mostrar bienvenida
     if (bienvenida) {
-        bienvenida.textContent = `Bienvenido, ${nombre}`;
+        bienvenida.textContent = `¡Bienvenido, ${nombre}!`;
     }
 
-    // Mostrar todos los módulos
+    // Configurar menú y cierre de sesión
     pintarMenu(Object.keys(esquemas));
     salir();
 
-    if (!contenedor) return;
+    if (!contenedor) {
+        console.error(
+            'No se encontró el contenedor #todosModulos.'
+        );
+        return;
+    }
 
-    contenedor.innerHTML = Object.keys(esquemas).map(tabla => `
+    // Obtener todos los módulos registrados
+    const modulos = Object.keys(esquemas);
+
+    if (modulos.length === 0) {
+        contenedor.innerHTML = `
+            <div class="empty-state">
+                No hay módulos registrados en el sistema.
+            </div>
+        `;
+        return;
+    }
+
+    // Mostrar tarjetas de módulos
+    contenedor.innerHTML = modulos.map(tabla => `
         <article class="module-card">
-            <h3>${escapar(nombreBonito(tabla))}</h3>
-            <p>Administración de registros</p>
+
+            <h3>
+                ${escapar(nombreBonito(tabla))}
+            </h3>
+
+            <p>
+                Administración de registros
+            </p>
+
             <a href="/modulo.html?tabla=${encodeURIComponent(tabla)}">
                 Abrir módulo
             </a>
+
         </article>
     `).join('');
 }
+
+// Ejecutar cuando el documento esté listo
+document.addEventListener(
+    'DOMContentLoaded',
+    iniciarPanel
+);

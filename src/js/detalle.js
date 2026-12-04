@@ -46,7 +46,6 @@ if (volver) {
 
 // Mostrar mensajes
 function mostrarMensaje(mensaje, tipo = 'empty-state') {
-
     if (!contenedor) return;
 
     contenedor.innerHTML = `
@@ -58,11 +57,13 @@ function mostrarMensaje(mensaje, tipo = 'empty-state') {
 
 // Identificar campos sensibles
 function esCampoSensible(campo) {
-
-    const nombre = campo.toLowerCase();
+    const nombre = String(campo)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
 
     return (
-        nombre.includes('contraseña') ||
+        nombre.includes('contrasena') ||
         nombre.includes('password') ||
         nombre.includes('token')
     );
@@ -70,8 +71,9 @@ function esCampoSensible(campo) {
 
 // Mostrar acceso restringido
 function mostrarAccesoRestringido() {
-
-    titulo.textContent = 'Acceso restringido';
+    if (titulo) {
+        titulo.textContent = 'Acceso restringido';
+    }
 
     mostrarMensaje(
         'Tu tipo de cuenta no tiene permiso para consultar este módulo.'
@@ -101,7 +103,6 @@ async function cargarDetalle() {
 
     // Validar módulo e identificador
     if (!campos || !Array.isArray(campos) || !id) {
-
         titulo.textContent = 'Registro no disponible';
 
         mostrarMensaje(
@@ -113,7 +114,6 @@ async function cargarDetalle() {
 
     // Comprobar permisos
     if (!tieneAccesoModulo(rol, tabla)) {
-
         mostrarAccesoRestringido();
         return;
     }
@@ -132,7 +132,6 @@ async function cargarDetalle() {
         const registro = await obtenerRegistro(tabla, id);
 
         if (!registro || typeof registro !== 'object') {
-
             mostrarMensaje(
                 'Este registro no existe. Puede que haya sido eliminado o que el enlace sea incorrecto.'
             );
@@ -179,4 +178,7 @@ async function cargarDetalle() {
 }
 
 // Inicializar cuando el documento esté listo
-document.addEventListener('DOMContentLoaded', cargarDetalle);
+document.addEventListener(
+    'DOMContentLoaded',
+    cargarDetalle
+);

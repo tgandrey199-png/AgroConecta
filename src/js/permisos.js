@@ -1,10 +1,13 @@
 
 import { esquemas } from './esquemas.js';
 
+// Módulos permitidos para cada rol
 export const permisos = {
 
+    // Administrador: acceso a todos los módulos
     administrador: Object.keys(esquemas),
 
+    // Productor agrícola
     productoragricola: [
         'Agricultores',
         'Localidades',
@@ -22,6 +25,7 @@ export const permisos = {
         'Productos'
     ],
 
+    // Comprador
     comprador: [
         'Clientes',
         'Tipo_Comprador',
@@ -34,6 +38,7 @@ export const permisos = {
         'Historial_Precios'
     ],
 
+    // Supervisor
     supervisor: [
         'Agricultores',
         'Localidades',
@@ -52,18 +57,37 @@ export const permisos = {
     ]
 };
 
-export function obtenerModulosPermitidos(rol) {
+// Normalizar nombre del rol
+export function normalizarRol(rol) {
 
-    const nombreRol = String(rol || '')
+    return String(rol || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
         .toLowerCase()
         .replace(/[\s_-]+/g, '');
-
-    return permisos[nombreRol] || [];
 }
 
+// Obtener módulos permitidos
+export function obtenerModulosPermitidos(rol) {
+
+    const nombreRol = normalizarRol(rol);
+
+    const modulos = permisos[nombreRol] || [];
+
+    // Comprobar que los módulos existan en esquemas.js
+    return [...new Set(modulos)].filter(
+        modulo => Object.prototype.hasOwnProperty.call(esquemas, modulo)
+    );
+}
+
+// Comprobar acceso a un módulo
 export function tieneAccesoModulo(rol, tabla) {
+
+    if (!tabla || typeof tabla !== 'string') {
+        return false;
+    }
+
     return obtenerModulosPermitidos(rol).includes(tabla);
 }
+

@@ -7,6 +7,16 @@ import {
     cerrarSesion
 } from './auth.js';
 
+// Normalizar nombres de roles
+function normalizarRol(rol) {
+    return String(rol || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]+/g, '');
+}
+
 // Verificar que exista una sesión activa
 export function protegerPagina() {
 
@@ -40,15 +50,14 @@ export function tienePermiso(rolesPermitidos = []) {
         return false;
     }
 
-    const rol = obtenerRol();
+    const rol = normalizarRol(obtenerRol());
 
-    if (typeof rol !== 'string' || !rol.trim()) {
+    if (!rol) {
         return false;
     }
 
     return rolesPermitidos.some(permitido =>
-        typeof permitido === 'string' &&
-        permitido.trim().toLowerCase() === rol.trim().toLowerCase()
+        normalizarRol(permitido) === rol
     );
 }
 

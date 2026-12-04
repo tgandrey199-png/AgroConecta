@@ -4,9 +4,10 @@ import { cerrarSesion } from './auth.js';
 
 // Convertir nombres técnicos en nombres legibles
 export function nombreBonito(texto) {
+
     return String(texto || '')
         .replaceAll('_', ' ')
-        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, '$1 $2')
         .replace(/\b\w/g, letra => letra.toUpperCase());
 }
 
@@ -15,8 +16,9 @@ export function etiqueta(campo) {
     return nombreBonito(campo);
 }
 
-// Evitar que los datos se interpreten como HTML
+// Escapar caracteres para evitar interpretar datos como HTML
 export function escapar(valor) {
+
     return String(valor ?? '—').replace(/[&<>"']/g, caracter => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -28,7 +30,9 @@ export function escapar(valor) {
 
 // Obtener el módulo solicitado en la URL
 export function tablaActual() {
-    const tabla = new URLSearchParams(location.search).get('tabla');
+
+    const parametros = new URLSearchParams(location.search);
+    const tabla = parametros.get('tabla');
 
     return tabla && Object.hasOwn(esquemas, tabla)
         ? tabla
@@ -36,54 +40,87 @@ export function tablaActual() {
 }
 
 // Crear menú de módulos permitidos
-export function pintarMenu(modulosPermitidos = Object.keys(esquemas)) {
+export function pintarMenu(
+    modulosPermitidos = Object.keys(esquemas)
+) {
+
     const nav = document.querySelector('#menuModulos');
 
-    if (!nav) return;
+    if (!nav) {
+        console.warn(
+            'No se encontró el elemento #menuModulos.'
+        );
+        return;
+    }
 
     const moduloActual = tablaActual();
 
-    // Comprobar que los módulos existan en el esquema
-    const modulos = modulosPermitidos.filter(tabla =>
+    // Validar módulos y eliminar duplicados
+    const modulos = [...new Set(modulosPermitidos)].filter(tabla =>
         typeof tabla === 'string' &&
         Object.hasOwn(esquemas, tabla)
     );
 
+    // Mostrar mensaje si no hay módulos
     if (modulos.length === 0) {
+
         nav.innerHTML = `
             <p class="empty-state">
                 No hay módulos disponibles.
             </p>
         `;
+
         return;
     }
 
-    nav.innerHTML = modulos.map(tabla => `
-        <a
-            class="side-link"
-            href="/modulo.html?tabla=${encodeURIComponent(tabla)}"
-            ${tabla === moduloActual ? 'aria-current="page"' : ''}
-        >
-            ▸ <span>${escapar(nombreBonito(tabla))}</span>
-        </a>
-    `).join('');
+    // Construir menú lateral
+    nav.innerHTML = modulos.map(tabla => {
+
+        const activo = tabla === moduloActual;
+
+        return `
+            <a
+                class="side-link"
+                href="/modulo.html?tabla=${encodeURIComponent(tabla)}"
+                ${activo ? 'aria-current="page"' : ''}
+            >
+                <span aria-hidden="true">▸</span>
+                <span>${escapar(nombreBonito(tabla))}</span>
+            </a>
+        `;
+    }).join('');
 }
 
-// Cerrar sesión y eliminar los datos de acceso
+// Configurar cierre de sesión
 export function salir() {
+
     const boton = document.querySelector('#salir');
 
     if (!boton) return;
 
+    // Evitar registrar varias veces el mismo evento
+    if (boton.dataset.eventoRegistrado === 'true') {
+        return;
+    }
+
+    boton.dataset.eventoRegistrado = 'true';
+
     boton.addEventListener('click', evento => {
+
         evento.preventDefault();
+
         cerrarSesion();
     });
 }
 
 // Mostrar valores de los registros
 export function valorCampo(campo, valor) {
-    if (valor === null || valor === undefined || valor === '') {
+
+    if (
+        valor === null ||
+        valor === undefined ||
+        valor === ''
+    ) {
         return '—';
     }
 

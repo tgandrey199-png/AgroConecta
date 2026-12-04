@@ -15,12 +15,10 @@ export async function apiFetch(endpoint, options = {}) {
     // Preparar encabezados
     const headers = new Headers(options.headers || {});
 
-    // Agregar Content-Type cuando se envía información
     if (options.body && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
     }
 
-    // Solicitar respuesta JSON por defecto
     if (!headers.has('Accept')) {
         headers.set('Accept', 'application/json');
     }
@@ -37,6 +35,7 @@ export async function apiFetch(endpoint, options = {}) {
             ...options,
             headers
         });
+
     } catch (error) {
         console.error('Error de conexión:', error);
 
@@ -47,8 +46,11 @@ export async function apiFetch(endpoint, options = {}) {
 
     // Sesión vencida o token inválido
     if (response.status === 401) {
+
         localStorage.removeItem('token');
         localStorage.removeItem('usuario');
+        localStorage.removeItem('rolActivo');
+        localStorage.removeItem('idRolActivo');
 
         window.location.replace('/login.html');
 
@@ -80,6 +82,7 @@ export async function apiFetch(endpoint, options = {}) {
         } else {
             data = await response.text();
         }
+
     } catch (error) {
         throw new Error(
             'El backend devolvió una respuesta que no se pudo interpretar.'
@@ -88,6 +91,7 @@ export async function apiFetch(endpoint, options = {}) {
 
     // Manejar errores HTTP
     if (!response.ok) {
+
         const mensaje =
             typeof data === 'object' && data !== null
                 ? data.message ||

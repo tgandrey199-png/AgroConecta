@@ -14,12 +14,9 @@ import {
 
 import { obtenerModulosPermitidos } from './permisos.js';
 
-if (!protegerPagina()) {
-    throw new Error('No existe una sesión activa');
-}
-
-function normalizarRol(texto) {
-    return String(texto || '')
+// Normalizar nombre del rol
+function normalizarRol(rol) {
+    return String(rol || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -27,43 +24,85 @@ function normalizarRol(texto) {
         .replace(/[\s_-]+/g, '');
 }
 
-const rol = obtenerRol();
-
-if (normalizarRol(rol) !== 'supervisor') {
-    window.location.replace('/home.html');
-} else {
-    iniciarPanel();
-}
-
+// Inicializar panel del supervisor
 function iniciarPanel() {
+
+    // Comprobar sesión
+    if (!protegerPagina()) return;
+
+    // Comprobar rol
+    const rol = obtenerRol();
+
+    if (normalizarRol(rol) !== 'supervisor') {
+        window.location.replace('/home.html');
+        return;
+    }
+
+    // Obtener usuario
     const usuario = usuarioActual();
 
-    const nombre = usuario?.Nombre_usuario ||
-                   usuario?.nombre_usuario ||
-                   usuario?.nombre ||
-                   'Supervisor';
+    const nombre =
+        usuario?.Nombre_usuario ||
+        usuario?.nombre_usuario ||
+        usuario?.nombre ||
+        'Supervisor';
 
+    // Obtener elementos HTML
     const bienvenida = document.querySelector('#bienvenida');
     const contenedor = document.querySelector('#todosModulos');
 
+    // Mostrar bienvenida
     if (bienvenida) {
-        bienvenida.textContent = `Bienvenido, ${nombre}`;
+        bienvenida.textContent = `¡Bienvenido, ${nombre}!`;
     }
 
+    // Obtener módulos permitidos
     const modulos = obtenerModulosPermitidos(rol);
 
+    // Configurar menú y cierre de sesión
     pintarMenu(modulos);
     salir();
 
-    if (!contenedor) return;
+    if (!contenedor) {
+        console.error(
+            'No se encontró el contenedor #todosModulos.'
+        );
+        return;
+    }
 
+    // Comprobar módulos disponibles
+    if (modulos.length === 0) {
+        contenedor.innerHTML = `
+            <div class="empty-state">
+                No tienes módulos asignados.
+                Contacta con el administrador.
+            </div>
+        `;
+        return;
+    }
+
+    // Mostrar tarjetas de módulos
     contenedor.innerHTML = modulos.map(tabla => `
         <article class="module-card">
-            <h3>${escapar(nombreBonito(tabla))}</h3>
-            <p>Consulta y supervisión de información</p>
+
+            <h3>
+                ${escapar(nombreBonito(tabla))}
+            </h3>
+
+            <p>
+                Consulta y supervisión de información
+            </p>
+
             <a href="/modulo.html?tabla=${encodeURIComponent(tabla)}">
                 Abrir módulo
             </a>
+
         </article>
     `).join('');
 }
+
+// Ejecutar cuando el documento esté listo
+document.addEventListener(
+    'DOMContentLoaded',
+    iniciarPanel
+);

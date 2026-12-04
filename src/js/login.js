@@ -13,7 +13,11 @@ function mostrarMensaje(texto, tipo = '') {
     if (!mensaje) return;
 
     mensaje.textContent = texto;
-    mensaje.classList.remove('error-state');
+
+    mensaje.classList.remove(
+        'error-state',
+        'success-state'
+    );
 
     if (tipo) {
         mensaje.classList.add(tipo);
@@ -22,30 +26,41 @@ function mostrarMensaje(texto, tipo = '') {
 
 // Cargar roles desde la base de datos
 async function cargarRoles() {
+
     if (!selectorRol) return;
 
-    try {
-        selectorRol.disabled = true;
+    selectorRol.disabled = true;
 
-        selectorRol.innerHTML = `
-            <option value="">Cargando roles...</option>
-        `;
+    selectorRol.innerHTML = `
+        <option value="">Cargando roles...</option>
+    `;
+
+    try {
 
         const roles = await obtenerRegistros('Roles');
 
+        if (!Array.isArray(roles) || roles.length === 0) {
+            throw new Error(
+                'No hay roles registrados en el sistema.'
+            );
+        }
+
+        // Limpiar selector
         selectorRol.innerHTML = `
             <option value="">Selecciona tu tipo de cuenta</option>
         `;
 
-        if (!Array.isArray(roles) || roles.length === 0) {
-            throw new Error('No hay roles registrados en el sistema.');
-        }
-
+        // Agregar roles disponibles
         roles.forEach(rol => {
-            const id = rol.IDRol;
-            const nombre = rol.Nombre_rol;
 
-            if (id === null || id === undefined || !nombre) {
+            const id = rol.IDRol ?? rol.idRol;
+            const nombre = rol.Nombre_rol ?? rol.nombre_rol;
+
+            if (
+                id === null ||
+                id === undefined ||
+                !nombre
+            ) {
                 return;
             }
 
@@ -58,19 +73,29 @@ async function cargarRoles() {
         });
 
         if (selectorRol.options.length <= 1) {
-            throw new Error('No se encontraron roles válidos.');
+            throw new Error(
+                'No se encontraron roles válidos.'
+            );
         }
 
         selectorRol.disabled = false;
 
-        mostrarMensaje('Selecciona tu tipo de cuenta para continuar.');
+        mostrarMensaje(
+            'Selecciona tu tipo de cuenta para continuar.'
+        );
 
     } catch (error) {
-        console.error('Error al cargar los roles:', error);
+
+        console.error(
+            'Error al cargar los roles:',
+            error
+        );
 
         selectorRol.innerHTML = `
             <option value="">No se pudieron cargar los roles</option>
         `;
+
+        selectorRol.disabled = true;
 
         mostrarMensaje(
             error.message || 'No fue posible cargar los roles.',
@@ -80,23 +105,47 @@ async function cargarRoles() {
 }
 
 // Inicializar formulario
-if (form) {
+async function iniciarLogin() {
 
-    // Cargar los roles al abrir el login
-    cargarRoles();
+    if (!form) {
+        console.error(
+            'No se encontró el formulario #loginForm.'
+        );
+        return;
+    }
 
+    if (!selectorRol) {
+        console.error(
+            'No se encontró el selector #rol.'
+        );
+        return;
+    }
+
+    // Cargar roles
+    await cargarRoles();
+
+    // Escuchar envío del formulario
     form.addEventListener('submit', async evento => {
 
         evento.preventDefault();
 
+        // Validar campos HTML
         if (!form.reportValidity()) return;
 
-        const correo = form.elements.namedItem('correo')?.value.trim();
-        const contrasena = form.elements.namedItem('contrasena')?.value;
-        const idRol = selectorRol?.value;
+        // Obtener valores
+        const correo = form.elements
+            .namedItem('correo')
+            ?.value.trim();
 
-        // Validar los campos
+        const contrasena = form.elements
+            .namedItem('contrasena')
+            ?.value;
+
+        const idRol = selectorRol.value;
+
+        // Validar información
         if (!correo || !contrasena || !idRol) {
+
             mostrarMensaje(
                 'Completa todos los campos y selecciona un rol.',
                 'error-state'
@@ -107,15 +156,19 @@ if (form) {
 
         try {
 
-            // Desactivar botón durante la autenticación
+            // Desactivar controles
             if (botonLogin) {
                 botonLogin.disabled = true;
                 botonLogin.textContent = 'Verificando...';
             }
 
-            mostrarMensaje('Verificando tus credenciales...');
+            selectorRol.disabled = true;
 
-            // Iniciar sesión con el rol seleccionado
+            mostrarMensaje(
+                'Verificando tus credenciales...'
+            );
+
+            // Autenticar usuario
             await iniciarSesion(
                 correo,
                 contrasena,
@@ -123,25 +176,35 @@ if (form) {
             );
 
             // Redirigir al distribuidor de paneles
-            window.location.replace('home.html');
+            window.location.replace('/home.html');
 
         } catch (error) {
 
-            console.error('Error al iniciar sesión:', error);
+            console.error(
+                'Error al iniciar sesión:',
+                error
+            );
 
             mostrarMensaje(
-                error.message || 'No fue posible iniciar sesión.',
+                error.message ||
+                'No fue posible iniciar sesión.',
                 'error-state'
             );
 
-            // Reactivar botón
+            // Reactivar controles
             if (botonLogin) {
                 botonLogin.disabled = false;
                 botonLogin.textContent = 'Entrar al sistema →';
             }
+
+            selectorRol.disabled = false;
         }
     });
-
-} else {
-    console.error('No se encontró el formulario #loginForm.');
 }
+
+// Ejecutar cuando el documento esté listo
+document.addEventListener(
+    'DOMContentLoaded',
+    iniciarLogin
+);
+

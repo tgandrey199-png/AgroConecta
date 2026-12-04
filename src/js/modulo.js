@@ -25,25 +25,30 @@ import {
 // Inicializar el módulo
 document.addEventListener('DOMContentLoaded', () => {
 
-    // Comprobar sesión
     if (!protegerPagina()) return;
 
-    // Configurar cierre de sesión
     salir();
 
-    // Obtener rol
     const rol = obtenerRol();
-
-    // Obtener módulos permitidos
     const modulosPermitidos = obtenerModulosPermitidos(rol);
 
-    // Crear menú según el rol
     pintarMenu(modulosPermitidos);
 
-    // Iniciar módulo solicitado
     iniciarModulo(rol);
-
 });
+
+// Identificar campos que no deben mostrarse
+function esCampoSensible(campo) {
+
+    const nombre = String(campo || '').toLowerCase();
+
+    return (
+        nombre.includes('contraseña') ||
+        nombre.includes('contrasena') ||
+        nombre.includes('password') ||
+        nombre.includes('token')
+    );
+}
 
 // Obtener elementos HTML
 function iniciarModulo(rol) {
@@ -57,13 +62,11 @@ function iniciarModulo(rol) {
     const bus = document.querySelector('#busqueda');
     const add = document.querySelector('#agregarRegistro');
 
-    // Comprobar elementos necesarios
     if (!titulo || !sub || !contenedor) {
         console.error('No se encontraron los elementos HTML del módulo.');
         return;
     }
 
-    // Mostrar mensajes
     function mostrarMensaje(mensaje, tipo = 'empty-state') {
         contenedor.innerHTML = `
             <div class="${tipo}">
@@ -72,7 +75,6 @@ function iniciarModulo(rol) {
         `;
     }
 
-    // Ocultar botón agregar
     function ocultarAgregar() {
         if (add) {
             add.style.display = 'none';
@@ -88,10 +90,11 @@ function iniciarModulo(rol) {
         ocultarAgregar();
 
         mostrarMensaje('La tabla solicitada no existe en el modelo.');
+
         return;
     }
 
-    // Comprobar permisos del usuario
+    // Comprobar permisos
     if (!tieneAccesoModulo(rol, tabla)) {
 
         document.title = 'AgroVerde | Acceso restringido';
@@ -118,17 +121,12 @@ function iniciarModulo(rol) {
     sub.textContent =
         `Administración de ${nombreBonito(tabla).toLowerCase()}. Campos: ${campos.length}.`;
 
-    // Configurar botón agregar
-    if (add) {
-        add.href = `/formulario.html?tabla=${encodeURIComponent(tabla)}`;
-        add.style.display = '';
-    }
+    // Desactivar creación hasta definir permisos específicos
+    ocultarAgregar();
 
-    // Ocultar campos sensibles
+    // Mostrar únicamente campos no sensibles
     const camposVisibles = campos.filter(campo =>
-        !campo.toLowerCase().includes('contraseña') &&
-        !campo.toLowerCase().includes('password') &&
-        !campo.toLowerCase().includes('token')
+        !esCampoSensible(campo)
     );
 
     let registros = [];
@@ -144,7 +142,6 @@ function iniciarModulo(rol) {
             )
         );
 
-        // Comprobar si existen registros
         if (lista.length === 0) {
 
             mostrarMensaje(
@@ -159,7 +156,6 @@ function iniciarModulo(rol) {
         // Identificar clave primaria
         const pk = campos[0];
 
-        // Construir tabla HTML
         contenedor.innerHTML = `
             <table>
                 <thead>
@@ -230,5 +226,4 @@ function iniciarModulo(rol) {
     // Primera carga
     cargarRegistros();
 }
-
 

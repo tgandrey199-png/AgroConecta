@@ -29,31 +29,36 @@ export async function iniciarSesion(usuario, contrasena, idRol) {
         );
     }
 
-    // Guardar token de autenticación
+    const rol =
+        respuesta.usuario.rol ||
+        respuesta.usuario.Rol ||
+        respuesta.usuario.Nombre_rol ||
+        respuesta.usuario.nombre_rol ||
+        '';
+
+    const idRolServidor =
+        respuesta.usuario.idRol ??
+        respuesta.usuario.IDRol ??
+        null;
+
+    // Guardar sesión
     localStorage.setItem('token', respuesta.token);
 
-    // Guardar información del usuario y rol activo
     localStorage.setItem(
         'usuario',
         JSON.stringify(respuesta.usuario)
     );
 
-    localStorage.setItem(
-        'rolActivo',
-        respuesta.usuario.rol ||
-        respuesta.usuario.Nombre_rol ||
-        respuesta.usuario.nombre_rol ||
-        ''
-    );
+    localStorage.setItem('rolActivo', rol);
 
-    localStorage.setItem(
-        'idRolActivo',
-        String(
-            respuesta.usuario.idRol ??
-            respuesta.usuario.IDRol ??
-            idRol
-        )
-    );
+    if (idRolServidor !== null) {
+        localStorage.setItem(
+            'idRolActivo',
+            String(idRolServidor)
+        );
+    } else {
+        localStorage.removeItem('idRolActivo');
+    }
 
     return respuesta;
 }
@@ -123,7 +128,5 @@ export function obtenerIdRolActivo() {
 // Comprobar si existe una sesión
 export function tieneSesion() {
 
-    return Boolean(
-        localStorage.getItem('token')
-    );
+    return Boolean(localStorage.getItem('token'));
 }
