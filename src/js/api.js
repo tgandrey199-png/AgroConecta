@@ -1,29 +1,26 @@
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const API_URL = (
+    import.meta.env.VITE_API_URL || ''
+).replace(/\/+$/, '');
 
 export async function apiFetch(endpoint, options = {}) {
 
-    // Comprobar que exista la URL del backend
     if (!API_URL) {
         throw new Error(
-            'No está configurada la URL del backend. Revisa tu archivo .env.local.'
+            'No está configurada VITE_API_URL.'
         );
     }
 
     const token = localStorage.getItem('token');
 
-    // Preparar encabezados
     const headers = new Headers(options.headers || {});
 
-    if (options.body && !headers.has('Content-Type')) {
+    headers.set('Accept', 'application/json');
+
+    if (options.body) {
         headers.set('Content-Type', 'application/json');
     }
 
-    if (!headers.has('Accept')) {
-        headers.set('Accept', 'application/json');
-    }
-
-    // Enviar token de autenticación
     if (token) {
         headers.set('Authorization', `Bearer ${token}`);
     }
@@ -35,81 +32,75 @@ export async function apiFetch(endpoint, options = {}) {
             ...options,
             headers
         });
-
-    } catch (error) {
-        console.error('Error de conexión:', error);
-
+    } catch {
         throw new Error(
-            'No se pudo conectar con el backend. Comprueba que Java Spring Boot esté funcionando.'
+            'No se pudo conectar con el backend. Comprueba Render o Spring Boot.'
         );
     }
 
-    // Sesión vencida o token inválido
+    // Token vencido o inválido.
     if (response.status === 401) {
 
-        localStorage.removeItem('token');
-        localStorage.removeItem('usuario');
-        localStorage.removeItem('rolActivo');
-        localStorage.removeItem('idRolActivo');
+        const esLogin = endpoint.includes('/api/auth/login');
+        const tieneToken = Boolean(token);
 
-        window.location.replace('/login.html');
+        if (tieneToken && !esLogin) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            localStorage.removeItem('rolActivo');
+            localStorage.removeItem('idRolActivo');
+
+            window.location.replace('/login.html');
+        }
+
+        let errorData = {};
+
+        try {
+            errorData = await response.json();
+        } catch {}
 
         throw new Error(
-            'Tu sesión ha expirado. Inicia sesión nuevamente.'
+            errorData.message || 'Credenciales incorrectas o sesión vencida.'
         );
     }
 
-    // Usuario sin permisos
     if (response.status === 403) {
         throw new Error(
             'No tienes permisos para realizar esta operación.'
         );
     }
 
-    // Respuestas sin contenido
     if (response.status === 204) {
         return null;
     }
 
-    // Leer respuesta del backend
-    const contentType = response.headers.get('content-type') || '';
-
-    let data = null;
+    let data;
 
     try {
-        if (contentType.includes('application/json')) {
-            data = await response.json();
-        } else {
-            data = await response.text();
-        }
+        const tipo = response.headers.get('content-type') || '';
 
-    } catch (error) {
-        throw new Error(
-            'El backend devolvió una respuesta que no se pudo interpretar.'
-        );
+        data = tipo.includes('application/json')
+            ? await response.json()
+            : await response.text();
+
+    } catch {
+        throw new Error('Respuesta inválida del servidor.');
     }
 
-    // Manejar errores HTTP
     if (!response.ok) {
+        const mensaje = typeof data === 'object' && data !== null
+            ? data.message || data.mensaje || data.error
+            : data;
 
-        const mensaje =
-            typeof data === 'object' && data !== null
-                ? data.message ||
-                  data.mensaje ||
-                  data.error ||
-                  'Error en la solicitud.'
-                : data || 'Error en la solicitud.';
-
-        throw new Error(String(mensaje));
+        throw new Error(mensaje || 'Error en la solicitud.');
     }
 
     return data;
 }
 
-// Métodos para comunicarse con Java
 export const api = {
 
-    get: (endpoint) => apiFetch(endpoint),
+    get: endpoint => apiFetch(endpoint),
 
     post: (endpoint, body) => apiFetch(endpoint, {
         method: 'POST',
@@ -121,8 +112,7 @@ export const api = {
         body: JSON.stringify(body)
     }),
 
-    delete: (endpoint) => apiFetch(endpoint, {
+    delete: endpoint => apiFetch(endpoint, {
         method: 'DELETE'
     })
-
 };

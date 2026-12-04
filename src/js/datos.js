@@ -2,144 +2,99 @@
 import { esquemas } from './esquemas.js';
 import { api } from './api.js';
 
-// Obtener los nombres de los módulos registrados
+// Rutas que realmente existen en el backend actual.
+const rutasAPI = {
+    Roles: '/api/auth/roles',
+    Usuario: '/api/usuarios',
+    Productos: '/api/productos',
+    Cultivos: '/api/cultivos',
+    Pedidos: '/api/pedidos'
+};
+
+function validarTabla(tabla) {
+
+    if (!Object.prototype.hasOwnProperty.call(esquemas, tabla)) {
+        throw new Error('El módulo no existe.');
+    }
+
+    if (!rutasAPI[tabla]) {
+        throw new Error(
+            `El módulo ${tabla} todavía no tiene endpoints en el backend.`
+        );
+    }
+}
+
+function validarId(id) {
+    if (id === null || id === undefined || String(id).trim() === '') {
+        throw new Error('El identificador es obligatorio.');
+    }
+}
+
 export async function obtenerTablas() {
     return Object.keys(esquemas);
 }
 
-// Validar que el módulo exista
-function validarTabla(tabla) {
-
-    if (
-        typeof tabla !== 'string' ||
-        !Object.prototype.hasOwnProperty.call(esquemas, tabla)
-    ) {
-        throw new Error('El módulo solicitado no existe.');
-    }
-}
-
-// Validar identificadores
-function validarId(id) {
-
-    if (
-        id === null ||
-        id === undefined ||
-        String(id).trim() === ''
-    ) {
-        throw new Error(
-            'El identificador del registro es obligatorio.'
-        );
-    }
-}
-
-// Validar datos de un registro
-function validarRegistro(registro) {
-
-    if (
-        !registro ||
-        typeof registro !== 'object' ||
-        Array.isArray(registro)
-    ) {
-        throw new Error(
-            'Los datos del registro no son válidos.'
-        );
-    }
-}
-
-// Obtener todos los registros de un módulo
 export async function obtenerRegistros(tabla) {
 
     validarTabla(tabla);
 
-    const respuesta = await api.get(
-        `/api/${encodeURIComponent(tabla)}`
-    );
+    const respuesta = await api.get(rutasAPI[tabla]);
 
-    // Respuesta directa en forma de arreglo
-    if (Array.isArray(respuesta)) {
-        return respuesta;
-    }
+    if (Array.isArray(respuesta)) return respuesta;
 
-    // Respuesta dentro de la propiedad registros
-    if (Array.isArray(respuesta?.registros)) {
-        return respuesta.registros;
-    }
+    if (Array.isArray(respuesta?.registros)) return respuesta.registros;
 
-    // Respuesta paginada
-    if (Array.isArray(respuesta?.content)) {
-        return respuesta.content;
-    }
+    if (Array.isArray(respuesta?.content)) return respuesta.content;
 
-    // Respuesta dentro de data
-    if (Array.isArray(respuesta?.data)) {
-        return respuesta.data;
-    }
-
-    throw new Error(
-        'El backend devolvió un formato de registros no reconocido.'
-    );
+    throw new Error('Formato de respuesta no reconocido.');
 }
 
-// Obtener un registro por su identificador
 export async function obtenerRegistro(tabla, id) {
 
     validarTabla(tabla);
     validarId(id);
 
-    return await api.get(
-        `/api/${encodeURIComponent(tabla)}/${encodeURIComponent(id)}`
+    return api.get(
+        `${rutasAPI[tabla]}/${encodeURIComponent(id)}`
     );
 }
 
-// Obtener todos los usuarios
 export async function obtenerUsuarios() {
-    return await obtenerRegistros('Usuario');
+    return obtenerRegistros('Usuario');
 }
 
-// Obtener un usuario por su identificador
 export async function obtenerUsuario(id) {
-    return await obtenerRegistro('Usuario', id);
+    return obtenerRegistro('Usuario', id);
 }
 
-// Crear o actualizar un registro
-export async function guardarRegistro(
-    tabla,
-    registro,
-    id = null
-) {
+export async function guardarRegistro(tabla, registro, id = null) {
 
     validarTabla(tabla);
-    validarRegistro(registro);
 
-    // Actualizar registro existente
-    if (id !== null && id !== undefined) {
+    if (!registro || typeof registro !== 'object' || Array.isArray(registro)) {
+        throw new Error('Registro inválido.');
+    }
 
+    if (id !== null) {
         validarId(id);
 
-        return await api.put(
-            `/api/${encodeURIComponent(tabla)}/${encodeURIComponent(id)}`,
+        return api.put(
+            `${rutasAPI[tabla]}/${encodeURIComponent(id)}`,
             registro
         );
     }
 
-    // Crear registro nuevo
-    return await api.post(
-        `/api/${encodeURIComponent(tabla)}`,
-        registro
-    );
+    return api.post(rutasAPI[tabla], registro);
 }
 
-// Eliminar un registro
 export async function eliminarRegistro(tabla, id) {
 
     validarTabla(tabla);
     validarId(id);
 
     await api.delete(
-        `/api/${encodeURIComponent(tabla)}/${encodeURIComponent(id)}`
+        `${rutasAPI[tabla]}/${encodeURIComponent(id)}`
     );
 
     return true;
 }
-
-

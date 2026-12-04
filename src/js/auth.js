@@ -1,80 +1,71 @@
 
-import { api } from './api.js';
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
-// Iniciar sesión
-export async function iniciarSesion(usuario, contrasena, idRol) {
+function normalizarRol(rol) {
+    const roles = {
+        admin: 'administrador',
+        administrador: 'administrador',
+        agricultores: 'productoragricola',
+        agricultor: 'productoragricola',
+        productoragricola: 'productoragricola',
+        compradores: 'comprador',
+        comprador: 'comprador'
+    };
 
-    if (!usuario || !contrasena || !idRol) {
-        throw new Error(
-            'Debes proporcionar usuario, contraseña y rol.'
-        );
-    }
+    const clave = String(rol || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]/g, '');
 
-    const respuesta = await api.post('/api/auth/login', {
-        usuario,
-        contrasena,
-        idRol: Number(idRol)
+    return roles[clave] || clave;
+}
+
+export async function iniciarSesion(correo, contrasena) {
+
+    const respuesta = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            email: correo,
+            password: contrasena
+        })
     });
 
-    // Validar respuesta del servidor
-    if (!respuesta || !respuesta.token) {
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
         throw new Error(
-            'La API no devolvió un token válido.'
+            datos.message ||
+            datos.detail ||
+            'No se pudo iniciar sesión'
         );
     }
 
-    if (!respuesta.usuario) {
-        throw new Error(
-            'El backend no devolvió la información del usuario.'
-        );
+    if (!datos.token || !datos.user) {
+        throw new Error('La respuesta del servidor no contiene el token o el usuario.');
     }
 
-    const rol =
-        respuesta.usuario.rol ||
-        respuesta.usuario.Rol ||
-        respuesta.usuario.Nombre_rol ||
-        respuesta.usuario.nombre_rol ||
-        '';
+    const usuarioNormalizado = {
+        ...datos.user,
+        rol: normalizarRol(
+            datos.user.role ||
+            datos.user.rol ||
+            datos.user.nombre_rol
+        )
+    };
 
-    const idRolServidor =
-        respuesta.usuario.idRol ??
-        respuesta.usuario.IDRol ??
-        null;
+    localStorage.setItem('token', datos.token);
+    localStorage.setItem('usuario', JSON.stringify(usuarioNormalizado));
 
-    // Guardar sesión
-    localStorage.setItem('token', respuesta.token);
-
-    localStorage.setItem(
-        'usuario',
-        JSON.stringify(respuesta.usuario)
-    );
-
-    localStorage.setItem('rolActivo', rol);
-
-    if (idRolServidor !== null) {
-        localStorage.setItem(
-            'idRolActivo',
-            String(idRolServidor)
-        );
-    } else {
-        localStorage.removeItem('idRolActivo');
-    }
-
-    return respuesta;
+    return usuarioNormalizado;
 }
 
-// Cerrar sesión
-export function cerrarSesion() {
-
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
-    localStorage.removeItem('rolActivo');
-    localStorage.removeItem('idRolActivo');
-
-    window.location.replace('/login.html');
+export function tieneSesion() {
+    return Boolean(localStorage.getItem('token'));
 }
 
-// Obtener usuario autenticado
 export function obtenerUsuario() {
 
     const usuario = localStorage.getItem('usuario');
@@ -82,51 +73,35 @@ export function obtenerUsuario() {
     if (!usuario) return null;
 
     try {
-        return JSON.parse(usuario);
+        const datos = JSON.parse(usuario);
 
-    } catch (error) {
+        return {
+            ...datos,
+            rol: normalizarRol(
+                datos.role ||
+                datos.rol ||
+                datos.nombre_rol
+            )
+        };
 
-        console.error(
-            'Error al recuperar los datos del usuario:',
-            error
-        );
-
-        localStorage.removeItem('usuario');
-
+    } catch {
+        cerrarSesion();
         return null;
     }
 }
 
-// Obtener rol activo
-export function obtenerRolActivo() {
+export function obtenerToken() {
+    return localStorage.getItem('token');
+}
+
+export function cerrarSesion() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('usuario');
+}
+
+export function obtenerRol() {
 
     const usuario = obtenerUsuario();
 
-    return (
-        usuario?.rol ||
-        usuario?.Rol ||
-        usuario?.Nombre_rol ||
-        usuario?.nombre_rol ||
-        localStorage.getItem('rolActivo') ||
-        null
-    );
-}
-
-// Obtener ID del rol activo
-export function obtenerIdRolActivo() {
-
-    const usuario = obtenerUsuario();
-
-    return (
-        usuario?.idRol ??
-        usuario?.IDRol ??
-        localStorage.getItem('idRolActivo') ??
-        null
-    );
-}
-
-// Comprobar si existe una sesión
-export function tieneSesion() {
-
-    return Boolean(localStorage.getItem('token'));
+    return usuario ? usuario.rol : null;
 }
