@@ -109,7 +109,11 @@ export function salir() {
 
         evento.preventDefault();
 
+        // Eliminar token y datos locales del usuario
         cerrarSesion();
+
+        // Regresar al inicio de sesión
+        window.location.replace('/login.html');
     });
 }
 
@@ -126,4 +130,3 @@ export function valorCampo(campo, valor) {
 
     return escapar(valor);
 }
-
